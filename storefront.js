@@ -713,7 +713,10 @@ const presets=all('#views button:not([data-view])')
 function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:journeyTurn(scrollY/max(1,$('#journey').offsetHeight-$('#journey .sticky').clientHeight)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
 presets.forEach((b,j)=>b.onclick=()=>chooseView(j))
 $('.drag').addEventListener('pointerdown',event=>{if(event?.pointerType==='touch')return;zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
-function journeyTurn(p){return PI*ease((p-.11)/.68)}
+function journeyTurn(p){
+ const a=ease((p-.045)/.395),b=ease((p-.49)/.405)
+ return (TAU-.68)*a+(PI+.68)*b
+}
 function ease(q){q=clamp(q);return q*q*(3-2*q)}
 $('#skip').onclick=()=>{introTime=9;invalidate()}
 $('#again').onclick=()=>{
@@ -809,16 +812,16 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  moveRail('--enterRail',enter)
  const flying=localModels&&!paused&&landing<1
  const compact=mobile||w<=800
- const first=ease((p-.075)/.34),second=ease((p-.525)/.34)
+ const first=ease((p-.045)/.395),second=ease((p-.49)/.405)
  const page=first+second
- const off=paused?Math.round(page):page
+ // Move captions out before the model crosses their column.
  const rail=(key,n)=>{
-   const v=(n*h*1.14).toFixed(1)+'px'
+   const v=compact?(n*108).toFixed(2)+'vw 0':'0 '+(n*h*1.12).toFixed(1)+'px'
    if(hero.style.getPropertyValue(key)!==v)hero.style.setProperty(key,v)
  }
- rail('--cover',-off)
- rail('--fabric',1-off)
- rail('--spec',2-off-(compact?1.1*ease(landing/.23):0))
+ rail('--cover',-ease(first/.43))
+ rail('--fabric',1-ease((first-.56)/.44)-ease(second/.43))
+ rail('--spec',1-ease((second-.56)/.44)-ease(landing/.21))
  const scene=page<.5?0:page<1.5?1:2
  if(hero.dataset.scene!==String(scene)){
    hero.dataset.scene=scene
@@ -832,7 +835,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(localModels){
    const boxes=surfaces.map(o=>o.el.getBoundingClientRect())
    const visible=r=>r.bottom>-80&&r.top<fullHeight+80
-   if(paused&&scene!==1&&visible(heroBox))garment(0,heroBox,PI+angles[0],0,0,chosen,1+.09*closeUp,bob,dpr)
+   if(paused&&visible(heroBox))garment(0,heroBox,PI+angles[0],0,0,chosen,1+.09*closeUp,bob,dpr)
    for(let j=0;j<2;j++){
     const r=boxes[j+1]
     if(!surfaces[j+1].node.hidden&&visible(r))garment(j+1,r,PI+angles[j+1]+turn+(j?-.22:.22),0,0,j,1,bob,dpr)
@@ -900,32 +903,24 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  // One continuous arc from the hero to the measured position inside the card.
  const bank=paused?0:sin(PI*landing)
  const fit=r=>min(r.width*.361,r.height*.366)
- const reveal=page>=1
- const frame=paused?0:(reveal?2-page:-page)
- const base=compact?min(w*.415,h*.211):min(w*.212,h*.306)
- const startX=w*((compact?.5:reveal?.336:.592)+x*.009)
- const startY=h*((compact?(reveal?.465:.515):.52)+bob+frame*1.14)
- const cx=mix(startX,target.left+target.width/2,dock)
+ // One persistent mesh, with two banking turns and a final card approach.
+ const a=paused?0:first,b=paused?0:second
+ const frame=(sin(PI*a)-sin(PI*b))*(1-dock)
+ const base=compact?min(w*.41,h*.205):min(w*.21,h*.303)
+ const path=compact?.5-.097*a+.162*b:.604-.293*a+.346*b
+ const startX=w*(path+x*.006)
+ const startY=h*(.517+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
+ const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
  const cy=mix(startY,center,dock)-h*.046*bank
- const size=mix(base*(1+(reveal&&!compact?.055:0)+.08*closeUp),localModels?fit(target):slotSize(target),dock)
+ const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
+ const size=mix(base*(factor+.075*closeUp-.07*abs(frame)),localModels?fit(target):slotSize(target),dock)
  const orbit=scrollTurn+(paused?0:PI*dock)
- // The stack travels between the outgoing back and incoming chest in world space.
- if(paused?scene===1:page>.12&&page<1.88){
-   const spread=ease((page-.18)/.71)*(1-ease((page-1.11)/.71))
-   const radius=compact?min(.34*w,.157*h):min(.165*w,.175*h)
-   const middle=h*(.53+(1-off)*1.14)
-   for(let j=0;j<layers.length;j++){
-     const pass=!design&&j>=3?j+1:j
-     const py=middle+((layers.length-1)*.5-j)*h*(compact?.084:.104)*spread
-     draw(pass===6?labelMesh:j<2?cloth:swatch,w*(compact?.5:.619),py,radius*(pass===6?.61:1),.49+(page-1)*1.3+.09*sin(clock*.6),.39+.1*(1-spread),-.052,design,clock,pass)
-   }
- }
  if(!activeDrag&&section.bottom>=h){
  const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
  presets.forEach((b,j)=>{const flag=String(j===facing);if(b.getAttribute('aria-pressed')!==flag)b.setAttribute('aria-pressed',flag)})
  }
  const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(localModels?0:x*.22,angles[design+1]+(localModels?0:x*.32)+(design?-1:1)*(localModels?.22:.27),dock)+turn
- if((!paused||scene!==1)&&(!localModels||flying)&&cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,(localModels?0:mix(y*.12,y*.09,dock))-.07*bank+.17*frame,.095*frame-.08*bank,design,clock)
+ if((!localModels||flying)&&cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,(localModels?0:mix(y*.12,y*.09,dock))-.07*bank+.17*frame,.095*frame-.08*bank,design,clock)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
