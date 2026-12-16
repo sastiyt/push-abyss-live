@@ -441,10 +441,10 @@ function setup(){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
  img.onload=()=>{if(id===99)reefReady=true;if(id===27||id===10)loadedCount++;gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  if((id===10||id===27)&&typeof document.createElement==='function'&&gl.generateMipmap){
- const buffer=document.createElement('canvas');buffer.width=buffer.height=2048
+ const buffer=document.createElement('canvas');buffer.width=buffer.height=matchMedia("(pointer:coarse)").matches?1024:2048
  const ctx=buffer.getContext('2d')
  if(ctx&&ctx.drawImage){
- ctx.drawImage(img,0,0,2048,2048)
+ ctx.drawImage(img,0,0,buffer.width,buffer.height)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
  gl.generateMipmap(gl.TEXTURE_2D)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -457,7 +457,7 @@ gl.uniform2f(uniforms.viewportSize,canvas.width,canvas.height);
  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices)
  attrs.forEach((k,j)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,[3,3,2,1][j],gl.FLOAT,false,36,[0,12,24,32][j])})
  for(let k=0;k<2;k++){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,textures[mesh===ocean?4:style*2+k])}
- gl.uniform4f(uniforms.box,x*2/document.documentElement.clientWidth-1,1-y*2/innerHeight,size*2/document.documentElement.clientWidth,size*2/innerHeight)
+ gl.uniform4f(uniforms.box,x*2/renderWidth-1,1-y*2/renderHeight,size*2/renderWidth,size*2/renderHeight)
  gl.uniform4f(uniforms.pose,yaw,pitch,roll,(mesh===whale||mesh===calf)?1:0)
  gl.uniform3fv(uniforms.tint,style?[1,.49,.76]:[.37,.71,1])
  gl.uniform1f(uniforms.style,style);gl.uniform1f(uniforms.time,time);gl.uniform1f(uniforms.layer,layer)
@@ -467,13 +467,13 @@ gl.uniform2f(uniforms.viewportSize,canvas.width,canvas.height);
 
 
 
-const names=['Deep Blue','Lost in Space'],pics=[[23,13,6,7],[4,5,0,3]],dialog=$('dialog'),modal=$('#modalCanvas'),ctx=modal.getContext('2d'),hero=$('#hero'),detail=$('#detail')
+const names=['Deep Blue','Lost in Space'],pics=[[23,13,6,7],[4,5,0,3]],dialog=$('dialog'),modal=$('#modalCanvas'),ctx=modal.getContext('2d'),hero=$('#hero')
 let chosen=0,tab=0,layer=-1,mouseX=0,mouseY=0,x=0,y=0,clock=0,last=0,raf=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,paused=reduced
 let angles=[0,0,0,0,0],goals=[0,0,0,0,0],pitch=0,zoom=1,activeDrag=false
 let slots,draw;let flat=false
 function flatPhotos(){
  const paint=(id,k)=>$(id).style.backgroundImage='url("'+asset(pics[chosen][k])+'")'
- paint('#detail',3);paint('#spinPiece',2);paint('#loom',0)
+ paint('#spinPiece',2);paint('#loom',0)
  $('#spinPiece').onclick=()=>show(4)
  $('#loom').onclick=()=>show(1)
  $('#inspect').textContent='Photos · Choose size ↗'
@@ -495,9 +495,9 @@ const specs=[
  ['Stitched patch','#e3e7ea','A separate square of cloth carries the small whale motif. Look for the stitching around its edge.']]
 let layers=[],slide=0,swipeX=0,didSwipe=false,spread=0
 function describe(){
+ $('#materialNote').textContent=layer<0?'':layers[layer][2]
  if(flat){
  $('#loom').style.backgroundImage='url("'+asset(pics[chosen][layer===0?3:layer===1?2:0])+'")'
- all('[data-layer]').forEach(b=>{if(!b.dataset.label)b.dataset.label=b.innerHTML;b.innerHTML=b.dataset.label+(+b.dataset.layer===layer?' · '+layers[layer][2]:'')})
  }
  $('#allLayers').style.display=layer<0?'none':'block'
  all('[data-layer]').forEach(b=>{let on=+b.dataset.layer===layer;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)})
@@ -506,7 +506,7 @@ function describe(){
 function printMenu(){
  layer=-1
  layers=chosen?[specs[0],['Black knit','#262838',specs[1][2]],['Ice blue ink','#a3deff','The light blue pass shapes the planet.'],['White ink','#fff','White details outline the astronaut and lettering.'],['Orbit pink','#fa6294','The pink pass traces the ring around the planet.']]:specs.filter((_,i)=>i!==3)
- $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button title="'+info+'" data-layer="'+j+'"><b>0'+(j+1)+'</b>'+title+'</button>').join('')
+ $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button style="--sample:'+c+'" title="'+info+'" data-layer="'+j+'"><i aria-hidden=true></i><b>0'+(j+1)+'</b>'+title+'</button>').join('')
  describe()
 }
 $('#allLayers').onclick=()=>{layer=-1;describe()}
@@ -603,7 +603,7 @@ document.addEventListener('click',e=>{
  if('cycle'in d){select(1-chosen);goals[0]=0}
  if('open'in d||'fit'in d){select(+(d.open??d.fit));show('fit'in d?3:0)}
  if('tab'in d)show(+d.tab)
- if('view'in d)show(+d.view>2?+d.view-2:+d.view)
+ if('view'in d)show(0)
  if('layer'in d){layer=layer===+d.layer?-1:+d.layer;describe()}
 
 
@@ -613,9 +613,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWheel
 function updateMotion(){document.body.classList.toggle("still",paused);$('#motion').textContent='Motion ['+(paused?'off':'on')+']';document.documentElement.style.scrollBehavior=paused?'auto':'smooth';invalidate()}
 $('#motion').onclick=()=>{paused=!paused;updateMotion()}
 ;[$('.drag'),...slots,modal,$('#spinPiece')].forEach((el,j)=>{
- let start,old,vertical
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);start=e.clientX;old=angles[j];vertical=e.clientY;activeDrag=true}
+ let start,old,vertical,axis
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);axis=e.pointerType==='touch'&&j!==3?'pending':'x';start=e.clientX;old=angles[j];vertical=e.clientY;activeDrag=true}
  el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return
+ if(axis==='pending'){
+ const dx=abs(e.clientX-start),dy=abs(e.clientY-vertical)
+ if(max(dx,dy)<8)return
+ axis=dx>dy*1.15?'x':'y'
+ }
+ if(axis!=='x')return; if(j===0)zoomGoal=0
  goals[j]=old+(e.clientX-start)*6.28/max(280,el.clientWidth)
  if(j===3){pitch=max(-.75,min(.75,pitch+(e.clientY-vertical)*.006));vertical=e.clientY}
  invalidate()}
@@ -626,14 +632,14 @@ $('#motion').onclick=()=>{paused=!paused;updateMotion()}
  let down
  el.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY])
  el.addEventListener('click',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return
- if(!j)chooseView(Math.cos(goals[0])>=0?1:0)
+ if(!j)chooseView(presets[0].getAttribute('aria-pressed')==='true'?1:0)
  else goals[j]+=PI
  invalidate()})
 })
 
 modal.onwheel=e=>{e.preventDefault();zoom=min(2.3,max(.75,zoom-e.deltaY*.001));invalidate()}
 document.addEventListener('keydown',e=>{if(dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key)){goals[3]+=e.key==='ArrowLeft'?-.5:.5;invalidate()}})
-let pointerSeen=false;onpointermove=e=>{mouseCapable=e.pointerType!=="touch";if(!pointerSeen){fishX=e.clientX/innerWidth*2-1;fishY=e.clientY/innerHeight*2-1}pointerSeen=true;mouseX=e.clientX/innerWidth*2-1;mouseY=e.clientY/innerHeight*2-1;invalidate()}
+let pointerSeen=false;onpointermove=e=>{if(e.pointerType==="touch")return;mouseCapable=e.pointerType!=="touch";if(!pointerSeen){fishX=e.clientX/innerWidth*2-1;fishY=e.clientY/innerHeight*2-1}pointerSeen=true;mouseX=e.clientX/innerWidth*2-1;mouseY=e.clientY/innerHeight*2-1;invalidate()}
 document.documentElement.onpointerleave=()=>{pointerSeen=false;mouseX=mouseY=0;invalidate()}
 onscroll=onresize=invalidate
 let introTime=0,loadedCount=0,fishX=0,fishY=0,fishYaw=-.46,direction=1
@@ -641,7 +647,7 @@ let reefReady=false,fly=0,follow=0,depth=0,scrollPos=scrollY,driftX=0,driftY=0,c
 const motes=$('#drift')
 const finePointer=matchMedia('(hover:hover) and (pointer:fine)')
 ;let mouseCapable=finePointer.matches,pixelBudget=finePointer.matches?1250000:670000,slowFrames=0
-let closeUp=0,zoomGoal=0
+let closeUp=0,zoomGoal=0,viewOffset=0
 let wheelGoal=null, loomAngle=0, loomTarget=0, loomDown, focusMix=Array(6).fill(0)
 function cancelWheel(){wheelGoal=null}
 for(const type of ['keydown','pointerdown','touchstart','hashchange','resize'])addEventListener(type,cancelWheel,{passive:true})
@@ -650,10 +656,10 @@ loom.onpointerdown=e=>{loom.setPointerCapture(e.pointerId);loomDown=[e.clientX,l
 loom.onpointermove=e=>{if(loom.hasPointerCapture(e.pointerId)){loomTarget=loomDown[1]+(e.clientX-loomDown[0])*TAU/loom.clientWidth;invalidate()}}
 loom.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)){e.preventDefault();loomTarget+=e.key==='ArrowLeft'?-.55:.55;invalidate()}}
 
-const presets=all('#views button')
-function chooseView(j){presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;let a=[0,PI,PI-.58][j];goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
+const presets=all('#views button:not([data-view])')
+function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:PI*ease(scrollY/max(1,($('#journey').offsetHeight-canvas.clientHeight)*.84)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
 presets.forEach((b,j)=>b.onclick=()=>chooseView(j))
-$('.drag').addEventListener('pointerdown',()=>{zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
+$('.drag').addEventListener('pointerdown',event=>{if(event?.pointerType==='touch')return;zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
 function ease(q){q=clamp(q);return q*q*(3-2*q)}
 $('#skip').onclick=()=>{introTime=9;invalidate()}
 $('#again').onclick=()=>{
@@ -663,6 +669,7 @@ $('#again').onclick=()=>{
 }
 
 function frame(now){try{renderFrame(now)}catch(error){console.error(error);fallback()}}
+let renderWidth,renderHeight;
 function renderFrame(now){
  raf=0
  const elapsed=last?max(0,(now-last)/1000):.016,dt=min(.085,elapsed);last=now
@@ -673,7 +680,8 @@ if(slowFrames>=12&&pixelBudget>420000){
    pixelBudget=max(420000,Math.round(pixelBudget*.72))
    slowFrames=0
  }
- const w=document.documentElement.clientWidth,h=canvas.clientHeight||innerHeight,mobile=(w<=800||w<=h)&&h>520,dpr=min(devicePixelRatio,1.6,Math.sqrt(pixelBudget/(w*h)))
+ const w=document.documentElement.clientWidth,h=canvas.clientHeight||innerHeight,mobile=w<=h,dpr=min(devicePixelRatio,1.6,Math.sqrt(pixelBudget/(w*h)))
+ renderWidth=w;renderHeight=h;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl.viewport(0,0,canvas.width,canvas.height)}
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 
@@ -706,7 +714,7 @@ if(slowFrames>=12&&pixelBudget>420000){
  
  x=paused?0:approach(x,mouseX,4.2);y=paused?0:approach(y,mouseY,4.2)
  angles=angles.map((a,k)=>paused?goals[k]:approach(a,goals[k],activeDrag?27:8))
- const bob=paused?0:sin(clock*1.5)*.011,turn=paused?0:sin(clock*.69)*.145;closeUp+=(zoomGoal*(1-ease(scrollY/(h*.2)))-closeUp)*(paused?1:1-Math.exp(-dt*6))
+ const bob=paused?0:sin(clock*1.5)*.011,turn=paused?0:sin(clock*.69)*.145;closeUp+=(zoomGoal*(1-ease(abs(scrollY-viewOffset)/(h*.2)))-closeUp)*(paused?1:1-Math.exp(-dt*6))
  const progress=scrollY/max(1,document.documentElement.scrollHeight-h)
  $('#meter i').style.transform='scaleY('+max(.035,progress)+')'
  if(dialog.open){
@@ -728,7 +736,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
  const arrival=target.top+scrollY+target.height*.54-h*.61
  const route=clamp(scrollPos/max(h,arrival))
- const landing=clamp((route-.38)/.62)
+ const landing=clamp((route-.34)/.66)
  const dock=ease(landing)
  const glide=sin(PI*route)
  const inkTop=$('#technology').getBoundingClientRect().top+scrollY
@@ -751,28 +759,9 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
 
 
- if(section.bottom>0){
 
 
 
- // Transition whole panels. Never slice glyphs or move the hit targets sideways.
- const exit=ease((p-.075)/.17),enter=ease((p-.245)/.17)
- const end=ease((p-.78)/.22)
- for(const node of [hero,detail]){
-   const first=node===hero
-   const opacity=ready*(first?1-exit:enter*(1-end))
-   const visible=opacity>.001
-   if(node.inert!==(opacity<.35))node.inert=opacity<.35
-   const style=node.style
-   const visibility=visible?'visible':'hidden'
-   if(style.visibility!==visibility)style.visibility=visibility
-   const value=String(Math.round(opacity*1000)/1000)
-   if(style.opacity!==value)style.opacity=value
-   const dy=paused?0:Math.round(14*(first?-exit:1-enter-end))
-   const offset=dy?'translate3d(0,'+dy+'px,0)':'none'
-   if(style.transform!==offset)style.transform=offset
- }
- }
  if(world>.001&&introTime>1.86){
   gl.clear(gl.DEPTH_BUFFER_BIT)
   const fauna=min(w,h)
@@ -814,38 +803,25 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
 
  const slotSize=r=>min(r.width*.276,r.height*.385)
- const unit=min(w*(mobile?.32:.191),min(h,section.height/1.96)*(mobile?.176:h<=520?.235:.262))
+ const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
 
  // Separate the turn into Details from the final alignment with the slot.
 
  // One continuous arc from the hero to the measured position inside the card.
  const bank=sin(PI*landing)
- const reach=ease((route-.32)/.68)
- const cx=mix(w*(.5+.022*x+.041*sin(TAU*route)),target.left+target.width/2,reach)
- const startY=h*(mix(1.43,mobile?.47:.48,emergence)+bob-(mobile?.044:.11)*closeUp)
- const cy=mix(startY,h*(.61+bob),route*.38+reach*.62)+min(0,center-h*(.61+bob))
- const size=mix(unit*(1+(mobile?.18:.47)*closeUp)*(1+glide*(mobile?.06:.13)),slotSize(target),dock)
- const baseAngle=PI+angles[0]+(x*.4+turn)*(1-closeUp)-.41*(1-emergence)
- const endAngle=3*PI+angles[chosen+1]+turn+x*.32+(chosen?-.27:.27)
- const orbit=route+.014*sin(route*TAU)
- const yaw=mix(baseAngle,endAngle,orbit)
- if(cy>-h*.65&&cy<h*1.55&&emergence>0)draw(hoodie,cx,cy,size,yaw,mix(y*.17+.05+.25*sin(TAU*route),y*.09,dock)-.19*bank,(.045*x+.085*sin(route*PI*3))*(1-dock)+.11*bank,chosen,clock)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+ const reach=dock
+ const cx=mix(w*((mobile?.5:.528)+.012*x),target.left+target.width/2,reach)
+ const startY=h*((mobile?(h<650?.462:.485):.49)+bob-.025*closeUp)
+ const cy=mix(startY,h*.61,reach)+min(0,target.top+target.height*.54-h*.61)+target.height*bob*reach
+ const size=mix(unit*(1+(mobile?.10:.24)*closeUp),slotSize(target),dock)
+ // Turn to the chest during the pinned interval, then return to the back on arrival.
+ const orbit=paused?0:PI*ease(p/.84)+PI*ease((route-.52)/.48)
+ if(!activeDrag&&section.bottom>=h){
+ const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
+ presets.forEach((b,j)=>{const flag=String(j===facing);if(b.getAttribute('aria-pressed')!==flag)b.setAttribute('aria-pressed',flag)})
+ }
+ const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(x*.22,angles[chosen+1]+x*.32+(chosen?-.27:.27),dock)+turn
+ if(cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
  slots.forEach((el,j)=>{
  if(j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
@@ -948,7 +924,7 @@ if(f.top<h&&f.bottom>0){
 select(0)
 try{if(!gl)throw Error('WebGL unavailable');draw=setup();updateMotion();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});canvas.addEventListener('webglcontextrestored',()=>location.reload())}catch(e){fallback()}
 function fallback(){
- detail.inert=false;flat=true;cancelAnimationFrame(raf);raf=-1;document.body.classList.add('flat')
+ flat=true;cancelAnimationFrame(raf);raf=-1;document.body.classList.add('flat')
  document.body.style.setProperty('--intro',1);canvas.hidden=true;$('#motion').hidden=true
  $("#inspect").hidden=false;hero.inert=false;hero.style.opacity=1;for(let el of hero.children){el.style.clipPath='none';el.style.transform='none'}
  all('[data-open]').forEach(el=>el.textContent='View photos ↗')
