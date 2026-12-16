@@ -117,10 +117,10 @@ void main(){
  a+=n*.0065*smoothstep(.36,.97,ink);
  }
  if(pose.w>0.5){
-float k=smoothstep(.08,2.65,-p.x);float phase=time*1.91+p.x*1.34;
-a.y+=.26*sin(phase)*k+.019*p.x*sin(time*1.91+p.x);
-a.z+=.042*cos(time*1.12+p.x)*k;
-a.y+=.092*sin(time*1.25+p.x*.57)*smoothstep(.42,1.15,abs(p.z));
+float k=smoothstep(.08,2.65,-p.x);float phase=time*1.48+p.x*1.25;
+a.y+=.31*sin(phase)*k+.024*p.x*sin(time*1.48+p.x);
+a.z+=.081*cos(time*1.12+p.x)*k;
+a.y+=.137*sin(time*1.25+p.x*.57)*smoothstep(.42,1.15,abs(p.z));
  }
  pos=p;normal=rot(n);tex=uv;kind=mat;
  a=rot(a);
@@ -322,7 +322,7 @@ void main(){
  if(kind>2.5&&kind<3.5)col=vec3(.018,.019,.052)+vec3(.067,.081,.155)*smoothstep(.07,.29,abs(pos.x))*(.4+.6*light);
  if(kind>3.5&&kind<5.5){
 vec2 skinUV=vec2(pos.x+.31*pos.z,pos.y+.64*pos.z);
-float marbling=noise(skinUV*6.7)+.42*noise(skinUV*17.3);
+float marbling=noise(skinUV*4.4)+.42*noise(skinUV*17.3);
 float pores=noise(skinUV*69.);
 float belly=1.-smoothstep(-.19,.075,pos.y-.182*pos.x+.084*(marbling-.74));
 float fin=kind>4.5?smoothstep(-1.18,-.54,pos.x)*smoothstep(.38,.94,abs(pos.z)):0.;
@@ -333,8 +333,8 @@ float throat=atan(pos.z,.12+abs(pos.y-.19*pos.x));
 float ribs=sin(throat*29.+1.3*pos.x+.22*marbling);
 vec3 skin=mix(vec3(.028,.061,.1),vec3(.195,.306,.406),.54*marbling+.11*pores);
 skin=mix(skin,vec3(.747,.828,.854)*(.75+.21*marbling),ivory);
-skin*=1.-.115*ivory*smoothstep(.45,.99,ribs)*(1.-fin);
-skin+=vec3(.48,.455,.407)*flecks*(.28+1.42*jaw)*(1.-ivory);
+skin*=1.-.179*ivory*smoothstep(.45,.99,ribs)*(1.-fin);
+skin+=vec3(.48,.455,.407)*flecks*(.14+.78*jaw)*(1.-ivory);
 skin*=1.-.48*jaw*ivory*flecks;
 float wet=pow(max(0.,dot(N,normalize(vec3(-.29,.64,.74)))),36.);
 col=skin*(.56+.68*light)+vec3(.52,.76,.95)*(.155*rim+.19*shine+.37*wet+.13*edge)*(.76+.32*pores);
@@ -345,10 +345,13 @@ col=skin*(.56+.68*light)+vec3(.52,.76,.95)*(.155*rim+.19*shine+.37*wet+.13*edge)
 
 
 
- if(kind<4.5&&pos.x>1.1){
+ float tide=sin(10.*pos.x+2.6*sin(pos.z*5.1+time*.53)+time*.77)+sin(14.*pos.z+1.8*sin(pos.x*4.-time*.41));
+col+=vec3(.09,.22,.25)*pow(max(0.,.5+.25*tide),5.)*max(N.y,0.);
+col*=.91+.09*noise(skinUV*vec2(3.,55.));
+if(kind<4.5&&pos.x>1.1){
 vec2 eyeUV=(pos.xy-vec2(1.157,.181))*vec2(1.,1.48);
 float eyelid=length(eyeUV);
-col*=1.-.48*exp(-eyelid*18.);
+col*=1.-.84*exp(-eyelid*28.);col+=vec3(.6,.88,1.)*exp(-length(eyeUV-vec2(.008,.007))*190.);
 col+=vec3(.145,.185,.208)*exp(-abs(eyelid-.059)*144.)*smoothstep(-.04,.025,eyeUV.y);
 float mouth=pos.y-(.19+(pos.x-1.1)*.305+.035*pow(abs(pos.x-1.5),2.));
  col*=1.-.38*exp(-abs(mouth)*160.)*smoothstep(1.1,1.3,pos.x);
@@ -566,6 +569,24 @@ function select(i){
 }
 $('.cards').innerHTML=names.map((name,i)=>'<article class=card><div class=row><h3><em>0'+(i+1)+'</em> / '+name+'</h3><small>'+(i?'Black':'Navy')+'</small></div><div class=slot tabindex=0 aria-label="Rotate '+name+'"></div><strong class=price>Price in store</strong><div class=row><button class=btn data-open="'+i+'">View in 3D ↗</button><button data-fit="'+i+'">On body ↗</button></div></article>').join('')
 slots=all('.slot')
+// Mobile: composite the 3D garment directly inside its own scrolling element.
+const surfaces=[$('.drag'),...slots,$('#spinPiece')].map(el=>{
+ const node=document.createElement('canvas')
+ node.className='garment';node.hidden=true;node.setAttribute('aria-hidden','true');el.append(node)
+ return {el,node,ctx:node.getContext('2d')}
+})
+function garment(j,r,angle,tilt,roll,design,scale,bob,dpr){
+ const {node,ctx}=surfaces[j]
+ const width=Math.round(r.width*dpr),height=Math.round(r.height*dpr)
+ if(!width||!height)return
+ if(node.width!==width||node.height!==height){node.width=width;node.height=height}
+ const size=min(r.width*.361,r.height*.366)*scale
+ const sx=Math.floor((canvas.width-width)*.5),sy=Math.floor((canvas.height-height)*.5)
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ draw(hoodie,renderWidth*.5,renderHeight*.5+r.height*bob,size,angle,tilt,roll,design,clock)
+ ctx.clearRect(0,0,width,height)
+ ctx.drawImage(canvas,sx,sy,width,height,0,0,width,height)
+}
 const preferred=['','']
 function sizes(){
  $('#sizes').innerHTML=['XS','S','M','L','XL','XXL'].map(k=>'<button aria-pressed="'+(preferred[chosen]===k)+'">'+k+'</button>').join('')
@@ -578,17 +599,44 @@ for(let k=0;k<64;k++){let b=document.createElement('i'),d=1+5*Math.random();b.st
 ;$('#inspect').onclick=()=>show(0)
 function show(k){
  if(flat&&!k)k=3; if(chosen&&k===5)k=1
+ $('#garmentDetails').textContent=chosen?'Lost in Space · Black pullover with hood, pouch pocket and a planet framed by a pink orbit. The astronaut appears on the chest.':'Deep Blue · Navy pullover with hood and pouch pocket. Whale and ocean verse on the back, jellyfish lettering on the chest, raised white print and a stitched patch.'
  tab=k;sizes()
- if(!dialog.open){dialog.showModal();dialog.scrollTop=0;document.body.style.overflow='hidden';goals[3]=angles[3]=0;pitch=0;zoom=1}
+ if(!dialog.open){
+ if(!location.hash.startsWith('#product/'))history.pushState({pushViewer:true},'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue'))
+ dialog.showModal();dialog.scrollTop=0;document.body.style.overflow='hidden';goals[3]=angles[3]=0;pitch=0;zoom=1}
+ if(location.hash.startsWith('#product/'))history.replaceState(history.state,'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue')+'/'+k)
  let img=$('#viewer img');img.hidden=!k;modal.hidden=!!k;$('#turn').hidden=!!k
  if(k){img.src=asset(k===5?"verse":pics[chosen][k-1]);img.alt=names[chosen]+' '+['artwork','chest','back','front','ocean verse'][k-1]}
  $('#caption').textContent=k?names[chosen]+' / 0'+k:(matchMedia('(pointer:coarse)').matches?'Drag to turn':'Drag to turn • Scroll to zoom')
- $('.tabs').innerHTML=['3D','Print','Chest','Back','Front'].concat(chosen?[]:['Verse']).map((s,j)=>'<button data-tab="'+j+'" class="'+(j===k?'active':'')+'">'+s+'</button>').join('');if(flat){$('.tabs button').hidden=true;$('#caption').textContent=names[chosen]}
+ $('.tabs').innerHTML=(chosen?['3D','Print','Front','Back','Fit']:['3D','Print','Chest','Back','Front','Verse']).map((s,j)=>'<button data-tab="'+j+'" class="'+(j===k?'active':'')+'">'+s+'</button>').join('');all('[data-tab]').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));if(flat){$('.tabs button').hidden=true;$('#caption').textContent=names[chosen]}
  invalidate()
 }
-dialog.onclose=()=>{document.body.style.overflow='';invalidate()}
+dialog.onclose=()=>{
+ document.body.style.overflow=''
+ if(location.hash.startsWith('#product/')){
+ if(history.state?.pushViewer)history.back()
+ else{history.replaceState(null,'','#collection');$('#collection').scrollIntoView({behavior:'instant'})}
+ }
+ invalidate()
+}
+function routeProduct(){
+ const match=location.hash.match(/^#product\/(deep-blue|lost-in-space)(?:\/([0-5]))?$/)
+ if(!match){if(dialog.open)dialog.close();return}
+ select(+(match[1]==='lost-in-space'));show(Number(match[2]||0))
+}
+addEventListener('hashchange',routeProduct)
+
 $('#close').onclick=()=>dialog.close()
-$('#other').onclick=()=>{select(1-chosen);show(tab)}
+$('#other').onclick=()=>{select(1-chosen);show(tab);dialog.scrollTop=0}
+function stepView(dir){
+ const total=chosen?4:5
+ show(1+(tab-1+dir+total)%total)
+}
+let photoStart
+$('#viewer img').onpointerdown=e=>{photoStart=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)}
+$('#viewer img').onpointerup=e=>{if(!photoStart)return;const dx=e.clientX-photoStart[0];if(abs(dx)>max(36,abs(e.clientY-photoStart[1])*1.3))stepView(dx<0?1:-1);photoStart=null}
+$('#viewer img').draggable=false
+$('#viewer img').style.touchAction='pan-y pinch-zoom'
 $('#turn').onclick=()=>{goals[3]+=PI;invalidate()}
 $('#menu').onclick=()=>{$('nav').classList.toggle('open');$('#menu').textContent=$('nav').classList.contains('open')?'Close ×':'Menu +'}
 $('#menu').setAttribute('aria-expanded','false')
@@ -600,9 +648,9 @@ document.addEventListener('click',e=>{
  let el=e.target.closest('button,a');if(!el)return
  let d=el.dataset
  if(el.closest('nav')){$('nav').classList.remove('open');$('#menu').textContent='Menu +'}
- if('cycle'in d){select(1-chosen);goals[0]=0}
+ if('cycle'in d){select(1-chosen);zoomGoal=0;goals[0]=TAU*Math.round(angles[0]/TAU)}
  if('open'in d||'fit'in d){select(+(d.open??d.fit));show('fit'in d?3:0)}
- if('tab'in d)show(+d.tab)
+ if('tab'in d){show(+d.tab);dialog.scrollTop=0}
  if('view'in d)show(0)
  if('layer'in d){layer=layer===+d.layer?-1:+d.layer;describe()}
 
@@ -611,10 +659,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWheel();else invalidate()})
 
 function updateMotion(){document.body.classList.toggle("still",paused);$('#motion').textContent='Motion ['+(paused?'off':'on')+']';document.documentElement.style.scrollBehavior=paused?'auto':'smooth';invalidate()}
-$('#motion').onclick=()=>{paused=!paused;updateMotion()}
+$('#motion').onclick=()=>{
+ const current=PI*ease(scrollY/max(1,($('#journey').offsetHeight-$('#journey .sticky').clientHeight)*.84))
+ const delta=paused?-current:current
+ angles[0]+=delta;goals[0]+=delta;paused=!paused;updateMotion()
+}
 ;[$('.drag'),...slots,modal,$('#spinPiece')].forEach((el,j)=>{
  let start,old,vertical,axis
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);axis=e.pointerType==='touch'&&j!==3?'pending':'x';start=e.clientX;old=angles[j];vertical=e.clientY;activeDrag=true}
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);axis=e.pointerType==='touch'?'pending':'x';start=e.clientX;old=angles[j];vertical=e.clientY;activeDrag=true}
  el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return
  if(axis==='pending'){
  const dx=abs(e.clientX-start),dy=abs(e.clientY-vertical)
@@ -623,10 +675,10 @@ $('#motion').onclick=()=>{paused=!paused;updateMotion()}
  }
  if(axis!=='x')return; if(j===0)zoomGoal=0
  goals[j]=old+(e.clientX-start)*6.28/max(280,el.clientWidth)
- if(j===3){pitch=max(-.75,min(.75,pitch+(e.clientY-vertical)*.006));vertical=e.clientY}
+ if(j===3&&e.pointerType!=='touch'){pitch=max(-.75,min(.75,pitch+(e.clientY-vertical)*.006));vertical=e.clientY}
  invalidate()}
  el.onlostpointercapture=()=>activeDrag=false
- el.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();goals[j]+=e.key==='ArrowLeft'?-.42:.42;invalidate()}}
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){if(el.tagName!=='BUTTON'){e.preventDefault();goals[j]+=PI;invalidate()}return}if(j!==3&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();goals[j]+=e.key==='ArrowLeft'?-.42:.42;invalidate()}}
 })
 ;[$('.drag'),...slots,modal,$('#spinPiece')].forEach((el,j)=>{
  let down
@@ -638,7 +690,7 @@ $('#motion').onclick=()=>{paused=!paused;updateMotion()}
 })
 
 modal.onwheel=e=>{e.preventDefault();zoom=min(2.3,max(.75,zoom-e.deltaY*.001));invalidate()}
-document.addEventListener('keydown',e=>{if(dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key)){goals[3]+=e.key==='ArrowLeft'?-.5:.5;invalidate()}})
+document.addEventListener('keydown',e=>{if(dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(tab){stepView(e.key==='ArrowLeft'?-1:1);return}goals[3]+=e.key==='ArrowLeft'?-.5:.5;invalidate()}})
 let pointerSeen=false;onpointermove=e=>{if(e.pointerType==="touch")return;mouseCapable=e.pointerType!=="touch";if(!pointerSeen){fishX=e.clientX/innerWidth*2-1;fishY=e.clientY/innerHeight*2-1}pointerSeen=true;mouseX=e.clientX/innerWidth*2-1;mouseY=e.clientY/innerHeight*2-1;invalidate()}
 document.documentElement.onpointerleave=()=>{pointerSeen=false;mouseX=mouseY=0;invalidate()}
 onscroll=onresize=invalidate
@@ -657,7 +709,7 @@ loom.onpointermove=e=>{if(loom.hasPointerCapture(e.pointerId)){loomTarget=loomDo
 loom.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)){e.preventDefault();loomTarget+=e.key==='ArrowLeft'?-.55:.55;invalidate()}}
 
 const presets=all('#views button:not([data-view])')
-function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:PI*ease(scrollY/max(1,($('#journey').offsetHeight-canvas.clientHeight)*.84)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
+function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:PI*ease(scrollY/max(1,($('#journey').offsetHeight-$('#journey .sticky').clientHeight)*.84)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
 presets.forEach((b,j)=>b.onclick=()=>chooseView(j))
 $('.drag').addEventListener('pointerdown',event=>{if(event?.pointerType==='touch')return;zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
 function ease(q){q=clamp(q);return q*q*(3-2*q)}
@@ -680,9 +732,9 @@ if(slowFrames>=12&&pixelBudget>420000){
    pixelBudget=max(420000,Math.round(pixelBudget*.72))
    slowFrames=0
  }
- const w=document.documentElement.clientWidth,h=canvas.clientHeight||innerHeight,mobile=w<=h,dpr=min(devicePixelRatio,1.6,Math.sqrt(pixelBudget/(w*h)))
- renderWidth=w;renderHeight=h;
- if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl.viewport(0,0,canvas.width,canvas.height)}
+ const w=canvas.clientWidth,h=$('#journey .sticky').clientHeight||innerHeight,fullHeight=canvas.clientHeight||h,mobile=matchMedia('(orientation:portrait)').matches,localModels=mobile||!finePointer.matches||w<=800,dpr=min(devicePixelRatio,1.6,Math.sqrt(pixelBudget/(w*fullHeight)))
+ renderWidth=w;renderHeight=fullHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(fullHeight*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(fullHeight*dpr);gl.viewport(0,0,canvas.width,canvas.height)}
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 
  if(!paused&&!dialog.open)clock+=dt
@@ -719,17 +771,28 @@ if(slowFrames>=12&&pixelBudget>420000){
  $('#meter i').style.transform='scaleY('+max(.035,progress)+')'
  if(dialog.open){
  if(!tab){
- let rect=modal.getBoundingClientRect(),size=min(rect.width*.277,rect.height*.398)*zoom
- draw(hoodie,w/2,h/2+size*.092,size,PI+angles[3]+turn,pitch,0,chosen,clock)
+ let rect=modal.getBoundingClientRect(),size=min(rect.width*.277,rect.height*.345)*zoom
+ draw(hoodie,w/2,fullHeight/2+size*.035,size,PI+angles[3]+turn,pitch,0,chosen,clock)
  if(modal.width!==Math.round(rect.width*dpr)||modal.height!==Math.round(rect.height*dpr)){modal.width=Math.round(rect.width*dpr);modal.height=Math.round(rect.height*dpr)}
  ctx.clearRect(0,0,modal.width,modal.height);ctx.drawImage(canvas,(canvas.width-modal.width)/2,(canvas.height-modal.height)/2,modal.width,modal.height,0,0,modal.width,modal.height)
  gl.clear(gl.COLOR_BUFFER_BIT)}
  }else{
  let section=$('#journey').getBoundingClientRect(),top=$('#journey .sticky').getBoundingClientRect().top
 const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
- const stacked=abs(slots[1].getBoundingClientRect().top-slots[0].getBoundingClientRect().top)>50
- if(stacked&&section.bottom>h*.7)slots.forEach((el,j)=>{const order=String(+(j!==chosen));if(el.parentElement.style.order!==order)el.parentElement.style.order=order})
- else if(!stacked)slots.forEach(el=>{if(el.parentElement.style.order)el.parentElement.style.order=''})
+ const scrollTurn=paused?0:PI*ease(p/.84)
+ for(const surface of surfaces)if(surface.node.hidden===localModels)surface.node.hidden=!localModels
+ if(localModels){
+   const boxes=surfaces.map(o=>o.el.getBoundingClientRect())
+   const visible=r=>r.bottom>-80&&r.top<fullHeight+80
+   if(visible(boxes[0]))garment(0,boxes[0],PI+angles[0]+scrollTurn+turn,0,.025*sin(p*PI),chosen,1+.09*closeUp,bob,dpr)
+   for(let j=0;j<2;j++){
+    const r=boxes[j+1]
+    if(visible(r))garment(j+1,r,PI+angles[j+1]+turn+(j?-.22:.22),0,0,j,1,bob,dpr)
+   }
+   const f=$('#finished').getBoundingClientRect()
+   if(visible(boxes[3]))garment(3,boxes[3],PI+angles[4]+(paused?0:TAU*ease((h-f.top)/(h+f.height)))+turn,0,.025,chosen,1,bob,dpr)
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ }
  const target=slots[chosen].getBoundingClientRect()
 
  const center=target.top+target.height*(.54+bob)
@@ -782,26 +845,14 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    const u=(age/(17+j*3))%1;if(u<.027||u>.973)continue
    draw(calf,w*(-.22+1.44*u+.034*x),h*(.77-.24*u+.056*sin(u*TAU+j)+y*.035-.085*p+j*.063),min(w*.045,h*.061)*world*(1-.24*j),-.34+.15*x,.2+.12*sin(age),.17-.13*cos(u*TAU+j),0,clock*.85+j,depth)
   }
-  if(introTime>4.7){
-   const q=((introTime-4.7)/26)%1
-   const flip=ease((q-.08)/.57)
-   const arc=sin(PI*flip)
-   const wx=1.42-1.9*q+.037*x
-   const wy=.62-.295*arc+.047*y-.09*p
-   if(wx>-.36&&wx<1.36)draw(whale,w*wx,h*wy,min(w*.109,h*.127)*world*(1+.09*arc),PI-.35+.15*x+.23*arc,.24+.32*arc+.085*sin(clock*.55),.36*sin(TAU*flip)+.035*sin(clock*.8),0,clock*.8,depth)
+  if(introTime>1.86){
+   const q=((introTime-1.86)/25+.20)%1,arc=sin(PI*q)
+   const radius=min(w*(mobile?.206:.158),h*(mobile?.135:.22))
+   const wx=w+radius*3.55-q*(w+radius*7.1)
+   const wy=h*(mobile?.405-.083*arc+.023*sin(q*TAU)+.09*p:.53-.27*arc+.038*sin(q*TAU)+.04*y)
+   draw(whale,wx,wy,radius*world*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
  }
-
-
-
-
-
-
-
-
-
-
-
  const slotSize=r=>min(r.width*.276,r.height*.385)
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
 
@@ -815,18 +866,15 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const cy=mix(startY,h*.61,reach)+min(0,target.top+target.height*.54-h*.61)+target.height*bob*reach
  const size=mix(unit*(1+(mobile?.10:.24)*closeUp),slotSize(target),dock)
  // Turn to the chest during the pinned interval, then return to the back on arrival.
- const orbit=paused?0:PI*ease(p/.84)+(mobile?0:PI*ease((route-.52)/.48))
+ const orbit=scrollTurn+(localModels||paused?0:PI*ease((route-.52)/.48))
  if(!activeDrag&&section.bottom>=h){
  const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
  presets.forEach((b,j)=>{const flag=String(j===facing);if(b.getAttribute('aria-pressed')!==flag)b.setAttribute('aria-pressed',flag)})
  }
  const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(x*.22,angles[chosen+1]+x*.32+(chosen?-.27:.27),dock)+turn
- // On phones keep the model attached to its own stage during native scrolling.
- if(mobile){
-   if(section.bottom>0)draw(hoodie,w*.5,top+startY,unit*(1+.10*closeUp),PI+angles[0]+orbit+turn,0,0,chosen,clock)
- }else if(cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
+ if(!localModels&&cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
  slots.forEach((el,j)=>{
- if(!mobile&&j===chosen)return
+ if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
  draw(hoodie,r.left+r.width/2,r.top+r.height*(.54+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
@@ -904,7 +952,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
 
 let f=$('#finished').getBoundingClientRect()
-if(f.top<h&&f.bottom>0){
+if(!localModels&&f.top<h&&f.bottom>0){
  const stage=$('#spinPiece').getBoundingClientRect()
  draw(hoodie,stage.left+stage.width*.5,stage.top+stage.height*(.47+bob),min(w*.325,stage.height*.353),PI+angles[4]+TAU*ease((h-f.top)/(h+f.height))+turn+x*.62,y*.19,.025,chosen,clock)
 }
@@ -934,3 +982,5 @@ function fallback(){
  $('.drag').onclick=()=>show(3);slots.forEach((el,j)=>el.onclick=()=>{select(j);show(3)})
  flatPhotos()
 }
+
+routeProduct()

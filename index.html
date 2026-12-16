@@ -472,6 +472,64 @@ header{padding-inline:max(14px,1.55vw)!important}
 #technology #layers button[data-layer].active{background:#20465e}
 #technology #materialNote:not(:empty){padding:6px}
 }
+</style><style>
+/* Retain the original art direction; contain each mobile model in its own stage. */
+body>canvas{height:100lvh!important}
+#reef{background:linear-gradient(#031c33,#021527);height:100lvh}
+#journey .sticky{isolation:isolate}
+.slot{position:relative}
+canvas.garment{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:0}
+.garment[hidden],.flat canvas.garment{display:none!important}
+#journey .drag,.slot,#spinPiece{overflow:hidden;touch-action:pan-y pinch-zoom}
+
+#hero #views button:focus-visible,.slot:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #bfefff;outline-offset:3px}
+#hero .control button,#menu,#motion,[data-fit],#other,#close,#turn{min-height:44px}
+#viewer img{object-fit:contain}
+dialog{scroll-padding-top:58px}
+dialog>.row:first-child{position:sticky;top:-1px;z-index:5;background:#0a2b40;padding:6px 9px}
+dialog .tabs{display:flex;gap:3px;flex-wrap:nowrap;justify-content:space-between;width:100%}
+dialog .tabs button{min-width:0;flex:1;min-height:44px;padding:4px 2px;font:600 11px Arial;letter-spacing:.03em}
+dialog .tabs button.active{color:#aceaff;border-bottom:2px solid}
+#productInfo{width:100%;margin-top:12px;text-align:left;font:14px/1.55 Arial;text-transform:none;letter-spacing:0}
+#productInfo details{border-top:1px solid #bae1f33d}
+#productInfo summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;list-style:none;font:600 12px Arial;text-transform:uppercase;letter-spacing:.07em}
+summary::-webkit-details-marker{display:none}
+#productInfo summary:after{content:"+";color:#a1e4ff}
+#productInfo details[open] summary:after{content:"−"}
+#productInfo p{font:14px/1.55 Arial;text-transform:none;letter-spacing:0;color:#d8eaf4;padding:0 0 16px;margin:0}
+#productInfo a{color:#a7dbef;text-decoration:underline}
+#ticket{line-height:1.45}
+@media(orientation:portrait){
+#journey .drag{inset:25% 5% 26%}
+#hero .control{bottom:max(19%,113px)}
+#hero #views button{min-height:44px}
+#hero #views{bottom:max(1.8%,env(safe-area-inset-bottom));padding-block:2px}
+#collection .slot{height:clamp(216px,min(94vw,43svh),510px)}
+#collection .card .row:last-child{gap:6px}
+#collection .card [data-fit]{padding-inline:4px}
+#collection .card .btn{padding-inline:10px}
+#collection .card .price{font:11px Arial;letter-spacing:.11em}
+#hero .tag .shopLink{min-height:37px;top:-13px}
+#hero h1{margin-top:12px}
+#viewer #modalCanvas,#viewer img,dialog #viewer{height:min(38svh,94vw)}
+#buy #sizes button{height:44px}
+#modalCanvas{touch-action:pan-y}
+#motion,#menu{font-size:10px}
+}
+@media(max-height:640px) and (orientation:portrait){
+#journey .drag{inset:27% 5% 28%}
+#hero .control{bottom:104px}
+#hero #views button{height:43px;min-height:43px}
+#hero #views{bottom:5px}
+#hero h1{font-size:5.9vw}
+}
+@media(max-width:370px){dialog .tabs button{font-size:9px}#hero #views button{font-size:10px}#hero #views small{font-size:9px}#motion,#menu{font-size:9px}#hero .edition{font-size:9px}}
+</style><style>
+#collection .card button,dialog button,#collection .card h3,.price,#caption,#ticket,.line,.gallery span{font-family:"Helvetica Neue",Arial,sans-serif}
+#collection .card .btn,dialog .purchase,#inspect{letter-spacing:.08em}
+dialog #viewer [hidden]{display:none!important}
+#viewer img{touch-action:pan-y pinch-zoom}
+@media(orientation:portrait){#hero .control{bottom:max(19%,108px)}#hero #views{bottom:max(1%,env(safe-area-inset-bottom))}}
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
 <div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
@@ -497,5 +555,10 @@ header{padding-inline:max(14px,1.55vw)!important}
 </div></section><section id=finished style="height:84svh;text-align:center"><div class=line><span>Series 01 / Finished piece</span><span>360°</span></div><button id=spinPiece aria-label="Rotate finished hoodie"></button><div id=finishedTools><button class=btn id=inspect style="position:absolute;z-index:3;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap">3D view · Size ↗</button></div></section>
 <section id=lookbook><div class=line><span>03 / 03</span><span>On body / Series 01</span></div><div class=row><h2>Lookbook<em>.</em></h2><button class=btn data-cycle id=swap>Lost in Space →</button></div><div class=gallery aria-label="Campaign photos"></div><div id=rail><button id=prevPhoto aria-label="Previous photo">←</button><input type=range min=0 max=1000 value=0 id=scrub aria-label="Scroll lookbook"><button id=nextPhoto aria-label="Next photo">→</button></div></section>
 <section id=studio><div><em>Behind PUSH / Series 01</em><h2>From ink<br><i>to ocean</i><em>.</em></h2><p>Deep Blue began with the curve of a whale. Two blue inks trace the water across the back. Raised white lettering and a small stitched patch finish the piece.</p><p><a class=btn href="#collection">Explore the Collection &nbsp; ↗</a></p></div><figure><img loading=lazy src="campaign.webp" alt="Deep Blue underwater campaign"><figcaption><span>Campaign still</span><em>Deep Blue</em></figcaption></figure></section></main><footer><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><a class=social href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener noreferrer" aria-label="PUSH on Instagram"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="7"/><circle cx="14" cy="13" r="4.6"/><circle cx="20.5" cy="7.7" r=".65"/><path d="M4 20 Q9 17 14 20 T24 20"/></svg>@pushwear.in ↗</a><a href="#journey">Back to top ↑</a></footer>
-<dialog><div class=row><h3 id=product></h3><button id=turn>Turn 180°</button><button id=close>Close ×</button></div><div id=viewer><canvas id=modalCanvas></canvas><img hidden alt="Product detail"></div><div class=row><div class=tabs></div></div><div class=row><span id=caption></span><button class=btn id=other>Next design →</button></div><div id=buy><strong>Price in store</strong><div id=sizes role=group aria-label="Preferred size"></div><button class=purchase>In-store purchase ↗</button><div id=ticket role=status></div></div></dialog>
-<script src="storefront.js?v=reef4"></script></body></html>
+<dialog aria-labelledby="product"><div class=row><h3 id=product></h3><button id=turn>Turn 180°</button><button id=close>Close ×</button></div><div id=viewer><canvas id=modalCanvas></canvas><img hidden alt="Product detail"></div><div class=row><div class=tabs></div></div><div class=row><span id=caption></span><button class=btn id=other>Next design →</button></div><div id=buy><strong>Price in store</strong><div id=sizes role=group aria-label="Preferred size"></div><button class=purchase>Create in-store card ↗</button><div id=ticket role=status></div></div><div id="productInfo">
+<details open><summary>Product details</summary><p id="garmentDetails"></p></details>
+<details><summary>Size &amp; fit</summary><p>Lay a hoodie you like flat. Measure across the chest just below the sleeves, then from shoulder to hem. Confirm the measurements, price and available sizes with PUSH before buying.</p></details>
+<details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
+<details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
+</div></dialog>
+<script src="storefront.js?v=reef5"></script></body></html>
