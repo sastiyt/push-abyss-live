@@ -797,6 +797,16 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const design=column?featured:chosen
  const target=slots[design].getBoundingClientRect()
  const center=target.top+target.height*(.5+bob)
+ // Clear the flight corridor before the controls and captions cross the garment.
+ const leave=column&&!paused?ease(landing/.19):0
+ const enter=column&&!paused?1-ease((landing-.67)/.29):0
+ const root=document.body.style
+ const moveRail=(key,value)=>{
+   const offset=(-110*value).toFixed(2)+'vw'
+   if(root.getPropertyValue(key)!==offset)root.setProperty(key,offset)
+ }
+ moveRail('--exitRail',leave)
+ moveRail('--enterRail',enter)
  const flying=localModels&&!paused&&landing<1
  const first=ease(p/.46),second=ease((p-.54)/.46)
  const sweep=paused?0:(first-2*second)*(1-dock)
@@ -879,7 +889,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const fit=r=>min(r.width*.361,r.height*.366)
  const startX=localModels?heroBox.left+heroBox.width/2:w*(.528+.012*x)
  const startY=localModels?heroBox.top-top+heroBox.height*(.5+bob):h*(.49+bob-.025*closeUp)
- const cx=mix(startX,target.left+target.width/2,dock)+w*((mobile?.085:.094)*sweep+.068*bank)
+ const cx=mix(startX,target.left+target.width/2,dock)+w*((mobile?.064:.081)*sweep+.068*bank)
  const cy=mix(startY,center,dock)-h*(.048*lift+.06*bank)
  const size=mix((localModels?fit(heroBox):unit)*(1+(localModels?.09:.24)*closeUp+(paused?0:.12*first-.18*second)),localModels?fit(target):slotSize(target),dock)
  const orbit=scrollTurn+(paused?0:(PI-.54)*dock)
