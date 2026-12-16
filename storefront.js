@@ -518,7 +518,7 @@ function photo(){
  strip.replaceChildren()
  for(const k of [2,0,1,3]){
  const btn=document.createElement('button'),img=new Image(),cap=document.createElement('span')
- const name=['Back print','Chest detail','Back fit','Front fit'][k]
+ const name=(chosen?['Back print','Front view','Back fit','Full look']:['Back print','Chest detail','Back fit','Front fit'])[k]
  img.alt=names[chosen]+' '+name;img.draggable=false;img.loading='lazy';img.src=asset(pics[chosen][k])
  cap.textContent='0'+(strip.childElementCount+1)+' / '+name
  btn.append(img,cap);btn.onclick=e=>{if(!didSwipe||!e.detail)show(k+1)}
@@ -602,12 +602,13 @@ function show(k){
  $('#garmentDetails').textContent=chosen?'Lost in Space · Black pullover with hood, pouch pocket and a planet framed by a pink orbit. The astronaut appears on the chest.':'Deep Blue · Navy pullover with hood and pouch pocket. Whale and ocean verse on the back, jellyfish lettering on the chest, raised white print and a stitched patch.'
  tab=k;sizes()
  if(!dialog.open){
+ all('#productInfo details').forEach((item,i)=>item.open=i===0)
  if(!location.hash.startsWith('#product/'))history.pushState({pushViewer:true},'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue'))
  dialog.showModal();dialog.scrollTop=0;document.body.style.overflow='hidden';goals[3]=angles[3]=0;pitch=0;zoom=1}
  if(location.hash.startsWith('#product/'))history.replaceState(history.state,'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue')+'/'+k)
  let img=$('#viewer img');img.hidden=!k;modal.hidden=!!k;$('#turn').hidden=!!k
- if(k){img.src=asset(k===5?"verse":pics[chosen][k-1]);img.alt=names[chosen]+' '+['artwork','chest','back','front','ocean verse'][k-1]}
- $('#caption').textContent=k?names[chosen]+' / 0'+k:(matchMedia('(pointer:coarse)').matches?'Drag to turn':'Drag to turn • Scroll to zoom')
+ if(k){img.src=asset(k===5?"verse":pics[chosen][k-1]);img.alt=names[chosen]+' '+(chosen?['back print','front','back','full look']:['artwork','chest','back','front','ocean verse'])[k-1]}
+ $('#caption').textContent=k?names[chosen]+' / 0'+k:(matchMedia('(pointer:coarse),(orientation:portrait)').matches?'Drag to turn':'Drag to turn • Scroll to zoom')
  $('.tabs').innerHTML=(chosen?['3D','Print','Front','Back','Fit']:['3D','Print','Chest','Back','Front','Verse']).map((s,j)=>'<button data-tab="'+j+'" class="'+(j===k?'active':'')+'">'+s+'</button>').join('');all('[data-tab]').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));if(flat){$('.tabs button').hidden=true;$('#caption').textContent=names[chosen]}
  invalidate()
 }
@@ -795,11 +796,11 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  }
  const target=slots[chosen].getBoundingClientRect()
 
- const center=target.top+target.height*(.54+bob)
+ const center=target.top+target.height*(.5+bob)
 
- const arrival=target.top+scrollY+target.height*.54-h*.61
+ const arrival=section.bottom+scrollY-70
  const route=clamp(scrollPos/max(h,arrival))
- const landing=clamp((route-.34)/.66)
+ const landing=clamp((route-.47)/.53)
  const dock=ease(landing)
  const glide=sin(PI*route)
  const inkTop=$('#technology').getBoundingClientRect().top+scrollY
@@ -853,7 +854,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    draw(whale,wx,wy,radius*world*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
  }
- const slotSize=r=>min(r.width*.276,r.height*.385)
+ const slotSize=r=>min(r.width*.31,r.height*.36)
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
 
  // Separate the turn into Details from the final alignment with the slot.
@@ -863,7 +864,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const reach=dock
  const cx=mix(w*((mobile?.5:.528)+.012*x),target.left+target.width/2,reach)
  const startY=h*((mobile?(h<650?.462:.485):.49)+bob-.025*closeUp)
- const cy=mix(startY,h*.61,reach)+min(0,target.top+target.height*.54-h*.61)+target.height*bob*reach
+ const cy=mix(startY,center,reach)
  const size=mix(unit*(1+(mobile?.10:.24)*closeUp),slotSize(target),dock)
  // Turn to the chest during the pinned interval, then return to the back on arrival.
  const orbit=scrollTurn+(localModels||paused?0:PI*ease((route-.52)/.48))
@@ -876,7 +877,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
- draw(hoodie,r.left+r.width/2,r.top+r.height*(.54+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
+ draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
 
 

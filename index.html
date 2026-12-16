@@ -359,7 +359,7 @@ nav.open{top:48px}
 .flat #hero>*,.flat #detail>*{clip-path:none!important;transform:none!important}
 .flat #reef{opacity:1!important}
 .flat #detail .spec button,.flat #layers button{pointer-events:auto}
-#collection,#studio,#lookbook,#finished{scroll-margin-top:76px}
+#collection,#studio,#lookbook,#finished{scroll-margin-top:0}
 #journey .drag,.slot{touch-action:pan-y}
 @media(max-width:800px){.flat #detail{background-size:auto 34%;background-position:center 43%}}
 </style><style>
@@ -530,6 +530,11 @@ summary::-webkit-details-marker{display:none}
 dialog #viewer [hidden]{display:none!important}
 #viewer img{touch-action:pan-y pinch-zoom}
 @media(orientation:portrait){#hero .control{bottom:max(19%,108px)}#hero #views{bottom:max(1%,env(safe-area-inset-bottom))}}
+</style><style>
+dialog>.row:first-child{top:-24px;background:#09283a;box-shadow:0 -24px #09283a}
+dialog #ticket,dialog #other,dialog .purchase{font-family:Arial,sans-serif}
+dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
+@media(max-width:800px),(orientation:portrait){dialog>.row:first-child{top:-10px;box-shadow:0 -12px #09283a}dialog #other{font-size:10px}}
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
 <div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
@@ -544,7 +549,7 @@ dialog #viewer [hidden]{display:none!important}
 <button aria-pressed="true">Back graphic<small id=print></small></button>
 <button aria-pressed="false">Front graphic<small id=chest></small></button>
 <button aria-pressed="false">Pocket<small>Close-up</small></button>
-<button data-view="3">Silhouette<small>Open 3D view ↗</small></button></div>
+<button data-view="3" aria-label="Silhouette · Open 3D view">Silhouette<small>Open 3D view ↗</small></button></div>
 <div class=control><button aria-label="Previous design" data-cycle>←</button><span id=index>01 / 02</span><button aria-label="Next design" data-cycle>→</button></div></div>
 </div><div id=details style="position:absolute;top:31%"></div></section>
 <section id=collection><div class=line><span>01 / 03</span><span>Graphic hoodies &nbsp; [02]</span></div><div class=row><h2>Collection<em>.</em></h2><span>Drag to rotate ↔</span></div>
@@ -561,4 +566,4 @@ dialog #viewer [hidden]{display:none!important}
 <details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
 <details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
 </div></dialog>
-<script src="storefront.js?v=reef5"></script></body></html>
+<script src="storefront.js?v=reef6"></script></body></html>
