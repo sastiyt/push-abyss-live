@@ -133,7 +133,7 @@ precision highp float;
 varying vec3 normal,pos;
 varying vec2 tex;
 varying float kind;
-varying vec3 surfacePos;uniform vec2 viewportSize;uniform vec4 pose;
+varying vec3 surfacePos;uniform vec2 viewportSize;uniform vec4 pose,halo;
 uniform sampler2D frontTex,backTex;
 uniform vec3 tint;
 uniform float style,layer;
@@ -269,6 +269,9 @@ void main(){
  vec3 sea=dive(tex);
  float caustic=sin(16.*tex.x+time*.52+sin(17.*tex.y))+cos(18.*tex.y+time*.45+sin(12.*tex.x));
  sea+=vec3(.008,.035,.046)*exp(-10.*abs(caustic))*smoothstep(.72,1.,layer)*exp(-5.*length(tex-.5-pose.xy*.11));
+ vec2 dist=(gl_FragCoord.xy-halo.xy*viewportSize)/max(1.,halo.z*viewportSize.x);
+ dist.y*=.84;
+ sea=sea*.79+vec3(.29,.72,1.)*halo.w*exp(-.78*dot(dist,dist));
  gl_FragColor=vec4((sea+grainDither*.006)*style,1.);return;}
 
  if(kind>9.5){
@@ -430,7 +433,7 @@ function setup(){
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
  const loc=name=>gl.getUniformLocation(program,name)
- const uniforms=Object.fromEntries(['viewportSize','box','pose','time','tint','style','layer'].map(k=>[k,loc(k)]))
+ const uniforms=Object.fromEntries(['halo','viewportSize','box','pose','time','tint','style','layer'].map(k=>[k,loc(k)]))
  gl.uniform1i(loc('frontTex'),0);gl.uniform1i(loc('backTex'),1)
  const attrs=['p','n','uv','mat'].map(k=>gl.getAttribLocation(program,k))
  for(let mesh of [hoodie,whale,calf,swatch,cloth,labelMesh,ocean,fish,fanA,fanB]){
@@ -454,7 +457,8 @@ function setup(){
  }}
  invalidate()}
  img.src=id===99?"ocean.webp":asset(id);return texture})
- return function(mesh,x,y,size,yaw,pitch,roll,style,time,layer=0){
+ return function(mesh,x,y,size,yaw,pitch,roll,style,time,layer=0,halo){
+ if(halo)gl.uniform4fv(uniforms.halo,halo)
  if(mesh!==fish)gl.clear(gl.DEPTH_BUFFER_BIT)
 gl.uniform2f(uniforms.viewportSize,canvas.width,canvas.height);
  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices)
@@ -852,11 +856,25 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
  const fade=ease(introTime/1.12)
  if(document.body.style.getPropertyValue('--intro')!==String(fade))document.body.style.setProperty('--intro',fade)
- if(reefReady)draw(ocean,0,0,1,x,y,ease((introTime-.38)/1.48),fade,clock,depth)
+ const bank=paused?0:sin(PI*landing)
+ const fit=r=>min(r.width*.361,r.height*.366)
+ // One persistent mesh, with two banking turns and a final card approach.
+ const a=paused?0:first,b=paused?0:second
+ const frame=(sin(PI*a)-sin(PI*b))*(1-dock)
+ const base=compact?min(w*.533,h*.2665):min(w*.273,h*.3939)
+ const path=compact?.5-.025*a+.035*b:.604-.293*a+.346*b
+ const startX=w*(path+x*.006)
+ const startY=h*((compact?.55:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
+ const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
+ const cy=mix(startY,center,dock)-h*.046*bank
+ const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
+ const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.478:h*.39,compact?h*.2665:min(startY,h-startY)*.83)
+ const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
+ if(reefReady)draw(ocean,0,0,1,x,y,ease((introTime-.38)/1.48),fade,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
- motes.style.opacity=fade*(.47-.29*depth)
+ motes.style.opacity=fade*(.21-.12*depth)
  const world=1-ease((scrollPos/h-.08)/.72)
- const fanSize=fade*min(w*.225,h*.285)*(1-ease((depth-.74)/.26))
+ const fanSize=fade*.62*min(w*.225,h*.285)*(1-ease((depth-.74)/.26))
  if(reefReady&&!mobile&&depth<.998){
   draw(fanA,w*(.043-x*.024),h*(1.07+.022*y+.028*depth),fanSize,.28+.13*x,.07,.08+.026*sin(clock*.53),0,clock,depth)
   draw(fanB,w*(.967-x*.038),h*(1.065+.028*y),fanSize*.8,-.42+.15*x,.06,-.19+.034*sin(clock*.41),0,clock*.83+7,depth)
@@ -870,7 +888,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(world>.001&&introTime>1.86){
   gl.clear(gl.DEPTH_BUFFER_BIT)
   const fauna=min(w,h)
-  for(let j=0;j<(mobile?3:7);j++){
+  for(let j=0;j<(mobile?1:3);j++){
    let bank=j%3,n=Math.floor(j/3),sign=bank===1?-1:1
    let age=introTime-1.88-bank*.63-n*.107-.13*sin(j*13)
    if(age<=0)continue
@@ -881,7 +899,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    const fy=[.31,.72,.52][bank]+.069*sin(j*17)+.056*sin(age*.65+bank)+.052*y*z-.16*p
    draw(fish,w*fx,h*fy,fauna*.018*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
   }
-  for(let j=0;j<2;j++){
+  for(let j=0;j<1;j++){
    const age=introTime-3.32-j*1.32
    if(age<0)continue
    const u=(age/(17+j*3))%1;if(u<.027||u>.973)continue
@@ -892,7 +910,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    const radius=min(w*(mobile?.206:.158),h*(mobile?.135:.22))
    const wx=w+radius*3.55-q*(w+radius*7.1)
    const wy=h*(mobile?.405-.083*arc+.023*sin(q*TAU)+.09*p:.53-.27*arc+.038*sin(q*TAU)+.04*y)
-   draw(whale,wx,wy,radius*world*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
+   draw(whale,wx,wy,radius*world*.58*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
  }
  const slotSize=r=>min(r.width*.31,r.height*.36)
@@ -901,19 +919,6 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  // Separate the turn into Details from the final alignment with the slot.
 
  // One continuous arc from the hero to the measured position inside the card.
- const bank=paused?0:sin(PI*landing)
- const fit=r=>min(r.width*.361,r.height*.366)
- // One persistent mesh, with two banking turns and a final card approach.
- const a=paused?0:first,b=paused?0:second
- const frame=(sin(PI*a)-sin(PI*b))*(1-dock)
- const base=compact?min(w*.41,h*.205):min(w*.21,h*.303)
- const path=compact?.5-.097*a+.162*b:.604-.293*a+.346*b
- const startX=w*(path+x*.006)
- const startY=h*(.517+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
- const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
- const cy=mix(startY,center,dock)-h*.046*bank
- const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
- const size=mix(base*(factor+.075*closeUp-.07*abs(frame)),localModels?fit(target):slotSize(target),dock)
  const orbit=scrollTurn+(paused?0:PI*dock)
  if(!activeDrag&&section.bottom>=h){
  const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
@@ -975,9 +980,10 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  let tech=$('.tech').getBoundingClientRect(),st=$('.tech .sticky').getBoundingClientRect()
  if(st.top<h&&st.bottom>0){
 
- let t=clamp(-tech.top/max(1,tech.height-st.height)),size=min(w*(mobile?.30:.15),st.height*(mobile?.096:h<520?.109:.135))
- let count=layers.length,step=st.height*(mobile?.069:h<520?.111:.116)
- let mid=st.top+st.height*((mobile?.469:h<520?.55:.504)+bob*.44)
+ let t=clamp(-tech.top/max(1,tech.height-st.height)),size=min(w*(mobile?.30:.15),st.height*(mobile?.104:h<520?.109:.135))
+ const spread=paused?1:ease(t/.87)
+ let count=layers.length,step=st.height*(mobile?.081:h<520?.111:.116)
+ let mid=st.top+st.height*((mobile?.461:h<520?.55:.504)+bob*.44)
  for(let j=0;j<count;j++){
   const pass=!chosen&&j>=3?j+1:j,patch=pass===6,selected=j===layer
 
@@ -986,10 +992,10 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
   if(visible<.01)continue
   const phase=clock*.43+.53*j
   const tilt=mix((patch?.55:j<2?.255:.315)+.042*sin(phase)+.045*y,1.21+.14*y,focus)
-  const yaw=loomAngle+mix(.12+.52*sin(phase)+.41*x+.65*(t-.5),.16*sin(phase)+x*.33,focus)
-  const offset=(((count-1)*.5-j)+(j===0?.19:0))*step*(1-focus)
+  const yaw=loomAngle+mix(.12+.52*sin(phase)+.41*x+.65*(t-.5)-.45*(1-spread),.16*sin(phase)+x*.33,focus)
+  const offset=(((count-1)*.5-j)+(j===0?.19:0))*step*(1-focus)*mix(.39,1,spread)
   const scale=mix(patch?.57:1,patch?1.35:1.52,focus)*visible
-  draw(patch?labelMesh:j<2?cloth:swatch,w*(mobile?.5:.476)+x*size*.10+size*.085*sin(phase)*(1-focus),mid+offset,size*scale,yaw,tilt,.036*sin(phase),chosen,clock,pass)
+  draw(patch?labelMesh:j<2?cloth:swatch,w*(mobile?.5:.476)+(j-(count-1)/2)*min(w*(mobile?.102:.05),size*.87)*(1-spread)*(1-focus)+x*size*.10+size*.085*sin(phase)*(1-focus)*(1-spread),mid+offset,size*scale*mix(.72,1,spread),yaw,tilt,.036*sin(phase),chosen,clock,pass)
 
 
 
