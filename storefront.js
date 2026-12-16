@@ -594,17 +594,22 @@ function garment(j,r,angle,tilt,roll,design,scale,bob,dpr){
 const preferred=['','']
 function sizes(){
  $('#sizes').innerHTML=['XS','S','M','L','XL','XXL'].map(k=>'<button aria-pressed="'+(preferred[chosen]===k)+'">'+k+'</button>').join('')
- $('#ticket').textContent=preferred[chosen]?'Preferred size '+preferred[chosen]+' · Confirm stock and price in store.':'Select your preferred size. Availability confirmed in store.'
+ $('#ticket').classList.remove('issued');$('#ticket').textContent=preferred[chosen]?'Preferred size '+preferred[chosen]+' · Confirm stock and price in store.':'Price and availability confirmed in store.'
 }
 $('#sizes').onclick=e=>{if(e.target.tagName==='BUTTON'){preferred[chosen]=e.target.textContent;sizes();$("#sizes [aria-pressed=true]").focus({preventScroll:true})}}
-$('.purchase').onclick=()=>{$('#ticket').textContent=preferred[chosen]?'Show in store • PUSH / '+names[chosen]+' • Size '+preferred[chosen]+' • 1 hoodie · No reservation made.':'Choose a size first to create your in-store card.'}
+$('.purchase').onclick=()=>{$('#ticket').classList.toggle('issued',!!preferred[chosen]);$('#ticket').textContent=preferred[chosen]?'Show in store • PUSH / '+names[chosen]+' • Size '+preferred[chosen]+' • 1 hoodie · No reservation made.':'Choose a size first to create your in-store card.'}
 const reef=$('#reef')
 for(let k=0;k<64;k++){let b=document.createElement('i'),d=1+5*Math.random();b.style.cssText='left:'+100*Math.random()+'%;top:0;width:'+d+'px;height:'+d+'px;animation-delay:-'+30*Math.random()+'s;animation-duration:'+(10+Math.random()*18)+'s';$('#drift').append(b)}
 ;$('#inspect').onclick=()=>show(0)
 function show(k){
  if(flat&&!k)k=3; if(chosen&&k===5)k=1
  $('#garmentDetails').textContent=chosen?'Lost in Space · Black pullover with hood, pouch pocket and a planet framed by a pink orbit. The astronaut appears on the chest.':'Deep Blue · Navy pullover with hood and pouch pocket. Whale and ocean verse on the back, jellyfish lettering on the chest, raised white print and a stitched patch.'
- tab=k;sizes()
+ $('#colour').textContent=chosen?'Black':'Navy'
+ $('#other').textContent='Next design  /  '+names[1-chosen]+'  →'
+ if(!dialog.open||dialog.dataset.design!==String(chosen)){
+   $('#piece .info').scrollTop=0;dialog.dataset.design=chosen;sizes()
+ }
+ tab=k
  if(!dialog.open){
  all('#productInfo details').forEach((item,i)=>item.open=i===0)
  if(!location.hash.startsWith('#product/'))history.pushState({pushViewer:true},'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue'))
@@ -612,8 +617,8 @@ function show(k){
  if(location.hash.startsWith('#product/'))history.replaceState(history.state,'',location.pathname+location.search+'#product/'+(chosen?'lost-in-space':'deep-blue')+'/'+k)
  let img=$('#viewer img');img.hidden=!k;modal.hidden=!!k;$('#turn').hidden=!!k
  if(k){img.src=asset(k===5?"verse":pics[chosen][k-1]);img.alt=names[chosen]+' '+(chosen?['back print','front','back','full look']:['artwork','chest','back','front','ocean verse'])[k-1]}
- $('#caption').textContent=k?names[chosen]+' / 0'+k:(matchMedia('(pointer:coarse),(orientation:portrait)').matches?'Drag to turn':'Drag to turn • Scroll to zoom')
- $('.tabs').innerHTML=(chosen?['3D','Print','Front','Back','Fit']:['3D','Print','Chest','Back','Front','Verse']).map((s,j)=>'<button data-tab="'+j+'" class="'+(j===k?'active':'')+'">'+s+'</button>').join('');all('[data-tab]').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));if(flat){$('.tabs button').hidden=true;$('#caption').textContent=names[chosen]}
+ $('#caption').textContent=k?img.alt+'  /  0'+k+' of 0'+(chosen?4:5):(matchMedia('(pointer:coarse),(orientation:portrait)').matches?'Drag to turn':'Drag to turn • Scroll to zoom')
+ $('.tabs').innerHTML=(chosen?['3D','Print','Front','Back','Fit']:['3D','Print','Chest','Back','Front','Verse']).map((s,j)=>'<button data-tab="'+j+'" class="'+(j===k?'active':'')+'">'+(j?'<img alt="" src="'+asset(j===5?'verse':pics[chosen][j-1])+'">':'<span aria-hidden="true">⟲</span>')+s+'</button>').join('');all('[data-tab]').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));if(flat){$('.tabs button').hidden=true;$('#caption').textContent=names[chosen]}
  invalidate()
 }
 dialog.onclose=()=>{
