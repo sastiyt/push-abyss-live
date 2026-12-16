@@ -404,9 +404,9 @@ header{padding-inline:max(14px,1.55vw)!important}
 #technology #layers button[data-layer]{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;border:1px solid #b1e5ff30;background:#082331ab;border-radius:10px;min-height:0;height:clamp(76px,14svh,136px);padding:10%;font:600 clamp(10px,.86vw,14px) Arial;letter-spacing:.035em;text-align:left;transition:background .2s,border-color .2s}
 #technology #layers button[data-layer]:after{display:none}
 #technology #layers button[data-layer]:is(:hover,.active){border-color:var(--sample);background:#164058}
-#layers i{width:clamp(26px,3vw,46px);height:clamp(22px,4.3svh,43px);background:linear-gradient(135deg,#fff3,transparent 50%,#0003),var(--sample);border-radius:50%;border:1px solid #fff4}
-#layers button:nth-child(-n+2) i{border-radius:5px;background:repeating-linear-gradient(65deg,transparent 0 2px,#ffffff36 2px 3px),repeating-linear-gradient(-65deg,transparent 0 2px,#0003 2px 3px),var(--sample)}
-#layers button:last-child i{border-radius:4px;outline:1px dashed #345;outline-offset:-4px}
+#technology #layers button[data-layer] i{width:clamp(26px,3vw,46px);height:clamp(22px,4.3svh,43px);background:linear-gradient(135deg,#fff3,transparent 50%,#0003),var(--sample);border-radius:50%;border:1px solid #fff4}
+#technology #layers button[data-layer]:nth-child(-n+2) i{border-radius:5px;background:repeating-linear-gradient(65deg,transparent 0 2px,#ffffff36 2px 3px),repeating-linear-gradient(-65deg,transparent 0 2px,#0003 2px 3px),var(--sample)}
+#technology #layers button[data-layer]:last-child i{border-radius:4px;outline:1px dashed #345;outline-offset:-4px}
 #layers b{position:absolute;right:10%;top:15%;font:11px monospace;color:#a0c7d6}
 #materialNote{position:absolute;left:5%;top:69%;width:24%;font:14px/1.45 Arial;letter-spacing:0;text-transform:none;color:#c3eaff;pointer-events:none}
 .flat #journey{height:100svh}
@@ -428,7 +428,7 @@ header{padding-inline:max(14px,1.55vw)!important}
 #technology #layers{width:92%;left:4%;right:auto;bottom:2%;top:auto;transform:none;gap:5px}
 #technology #layers button[data-layer]{height:clamp(39px,6svh,65px);flex-direction:row;justify-content:flex-start;align-items:center;padding:0 8px;gap:8px;font-size:10px}
 #layers b{display:none}
-#layers i{width:22px;height:22px;flex:none}
+#technology #layers button[data-layer] i{width:22px;height:22px;flex:none}
 #materialNote{left:5%;width:90%;top:auto;bottom:24%;font-size:11px;text-align:center;background:#03192ce8;border-radius:5px;margin:0}
 }
 @media(orientation:landscape) and (max-height:600px){
@@ -454,6 +454,23 @@ header{padding-inline:max(14px,1.55vw)!important}
 #hero #views button{background:#021b30d9;padding-left:10px;border-radius:5px}
 #hero #views{gap:5px 6px}
 #hero #views button[aria-pressed=true]{background:#103750}
+}
+</style><style>
+#technology #layers button[data-layer] i{display:block;box-shadow:inset 0 1px 3px #ffffff38,0 3px 9px #0002}
+#technology #layers button[data-layer]:last-child i{background-color:#d2ddec}
+#hero #views button[data-view] small{font-size:0}
+#hero #views button[data-view] small:before{content:"Open 3D view";font-size:12px}
+@media(orientation:portrait){
+#hero #views button[data-view] small:before{font-size:10px}
+#hero:before{content:"";position:absolute;inset:0 0 auto;height:33%;background:linear-gradient(#01162766,#01182977 55%,transparent);pointer-events:none}
+#hero h1{font-size:min(6.55vw,4.1svh)}
+#hero .tag{top:max(63px,9svh)}
+#technology .copy{width:90%;top:max(63px,9svh)}
+#technology #layers button[data-layer]{font-size:clamp(9px,2.65vw,12px)}
+#technology #layers button[data-layer] i{width:24px;height:24px}
+#technology #layers button[data-layer]:last-child i{outline-offset:-3px}
+#technology #layers button[data-layer].active{background:#20465e}
+#technology #materialNote:not(:empty){padding:6px}
 }
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
@@ -481,4 +498,4 @@ header{padding-inline:max(14px,1.55vw)!important}
 <section id=lookbook><div class=line><span>03 / 03</span><span>On body / Series 01</span></div><div class=row><h2>Lookbook<em>.</em></h2><button class=btn data-cycle id=swap>Lost in Space →</button></div><div class=gallery aria-label="Campaign photos"></div><div id=rail><button id=prevPhoto aria-label="Previous photo">←</button><input type=range min=0 max=1000 value=0 id=scrub aria-label="Scroll lookbook"><button id=nextPhoto aria-label="Next photo">→</button></div></section>
 <section id=studio><div><em>Behind PUSH / Series 01</em><h2>From ink<br><i>to ocean</i><em>.</em></h2><p>Deep Blue began with the curve of a whale. Two blue inks trace the water across the back. Raised white lettering and a small stitched patch finish the piece.</p><p><a class=btn href="#collection">Explore the Collection &nbsp; ↗</a></p></div><figure><img loading=lazy src="campaign.webp" alt="Deep Blue underwater campaign"><figcaption><span>Campaign still</span><em>Deep Blue</em></figcaption></figure></section></main><footer><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><a class=social href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener noreferrer" aria-label="PUSH on Instagram"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="7"/><circle cx="14" cy="13" r="4.6"/><circle cx="20.5" cy="7.7" r=".65"/><path d="M4 20 Q9 17 14 20 T24 20"/></svg>@pushwear.in ↗</a><a href="#journey">Back to top ↑</a></footer>
 <dialog><div class=row><h3 id=product></h3><button id=turn>Turn 180°</button><button id=close>Close ×</button></div><div id=viewer><canvas id=modalCanvas></canvas><img hidden alt="Product detail"></div><div class=row><div class=tabs></div></div><div class=row><span id=caption></span><button class=btn id=other>Next design →</button></div><div id=buy><strong>Price in store</strong><div id=sizes role=group aria-label="Preferred size"></div><button class=purchase>In-store purchase ↗</button><div id=ticket role=status></div></div></dialog>
-<script src="storefront.js?v=reef3"></script></body></html>
+<script src="storefront.js?v=reef4"></script></body></html>

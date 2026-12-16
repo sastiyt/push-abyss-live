@@ -815,15 +815,18 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const cy=mix(startY,h*.61,reach)+min(0,target.top+target.height*.54-h*.61)+target.height*bob*reach
  const size=mix(unit*(1+(mobile?.10:.24)*closeUp),slotSize(target),dock)
  // Turn to the chest during the pinned interval, then return to the back on arrival.
- const orbit=paused?0:PI*ease(p/.84)+PI*ease((route-.52)/.48)
+ const orbit=paused?0:PI*ease(p/.84)+(mobile?0:PI*ease((route-.52)/.48))
  if(!activeDrag&&section.bottom>=h){
  const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
  presets.forEach((b,j)=>{const flag=String(j===facing);if(b.getAttribute('aria-pressed')!==flag)b.setAttribute('aria-pressed',flag)})
  }
  const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(x*.22,angles[chosen+1]+x*.32+(chosen?-.27:.27),dock)+turn
- if(cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
+ // On phones keep the model attached to its own stage during native scrolling.
+ if(mobile){
+   if(section.bottom>0)draw(hoodie,w*.5,top+startY,unit*(1+.10*closeUp),PI+angles[0]+orbit+turn,0,0,chosen,clock)
+ }else if(cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
  slots.forEach((el,j)=>{
- if(j===chosen)return
+ if(!mobile&&j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
  draw(hoodie,r.left+r.width/2,r.top+r.height*(.54+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
@@ -877,8 +880,8 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(st.top<h&&st.bottom>0){
 
  let t=clamp(-tech.top/max(1,tech.height-st.height)),size=min(w*(mobile?.30:.15),st.height*(mobile?.096:h<520?.109:.135))
- let count=layers.length,step=st.height*(mobile?.077:h<520?.111:.116)
- let mid=st.top+st.height*((mobile?.437:h<520?.55:.504)+bob*.44)
+ let count=layers.length,step=st.height*(mobile?.069:h<520?.111:.116)
+ let mid=st.top+st.height*((mobile?.469:h<520?.55:.504)+bob*.44)
  for(let j=0;j<count;j++){
   const pass=!chosen&&j>=3?j+1:j,patch=pass===6,selected=j===layer
 
@@ -906,7 +909,7 @@ if(f.top<h&&f.bottom>0){
  draw(hoodie,stage.left+stage.width*.5,stage.top+stage.height*(.47+bob),min(w*.325,stage.height*.353),PI+angles[4]+TAU*ease((h-f.top)/(h+f.height))+turn+x*.62,y*.19,.025,chosen,clock)
 }
  // The calf follows the pointer independently of camera parallax.
- const trail=pointerSeen&&mouseCapable&&!paused&&introTime>2.4&&tech.top>h*.78
+ const trail=pointerSeen&&abs(mouseX)>.44&&mouseCapable&&!paused&&introTime>2.4&&tech.top>h*.78
  follow=approach(follow,trail?1:0,5)
  if(follow>.015){
   const dx=mouseX-fishX
