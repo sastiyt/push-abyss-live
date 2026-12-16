@@ -913,7 +913,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    draw(whale,wx,wy,radius*world*.58*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
  }
- const slotSize=r=>min(r.width*.31,r.height*.36)
+ function slotSize(r){return min(r.width*.31,r.height*.36)}
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
 
  // Separate the turn into Details from the final alignment with the slot.
