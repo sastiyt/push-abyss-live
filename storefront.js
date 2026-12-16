@@ -461,6 +461,7 @@ const products=[
 const stage=$('.stage'),mount=$('#model'),loom=$('#loom'),viewer=$('#viewer'),dialog=$('dialog'),strip=$('.gallery'),bar=$('#scrub'),readyTextures=new Set()
 const sizes=['XS','S','M','L','XL','XXL'],goals=[0,0,0]
 let angles=[0,0,0]
+let savedOrbit=0;
 let chosen=0,product=0,tab=0,preferred='',layers=[],layer=-1,focusMix=Array(6).fill(0),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,flat=false
 let draw,raf=0,clock=0,last=0,renderWidth,renderHeight,slow=0,budget=matchMedia('(pointer:coarse)').matches?770000:1500000,zoom=0,zoomGoal=0,orbit=0,dragging=-1,mouseX=0,mouseY=0,x=0,y=0
 const ease=n=>{n=clamp(n);return n*n*(3-2*n)}
@@ -517,13 +518,13 @@ function advance(dir){
 $('#prevPhoto').onclick=()=>advance(-1);$('#nextPhoto').onclick=()=>advance(1)
 function closeNav(){$('nav').classList.remove('open');$('#menu').textContent='Menu +';$('#menu').setAttribute('aria-expanded','false')}
 $('#menu').onclick=()=>{const open=$('nav').classList.toggle('open');$('#menu').textContent=open?'Close ×':'Menu +';$('#menu').setAttribute('aria-expanded',open)}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('header'))closeNav()})
+document.addEventListener('pointerdown',e=>{if($('#menu').getAttribute('aria-expanded')==='true'&&!e.target.closest('header'))closeNav()})
 function motion(){
  setPressed($('#motion'),!paused);$('#motion').textContent=paused?'Motion off':'Motion'
  document.documentElement.style.scrollBehavior=paused?'auto':'smooth'
  document.body.classList.toggle('still',paused);invalidate()
 }
-$('#motion').onclick=()=>{paused=!paused;motion()}
+$('#motion').onclick=()=>{if(!paused)savedOrbit=orbit;else{const section=$('#journey').getBoundingClientRect();const delta=savedOrbit-PI*ease(-section.top/max(1,section.height-stage.clientHeight)/.91);goals[0]+=delta;angles[0]=goals[0]}paused=!paused;motion()}
 function updateSize(){
  all('#sizes button').forEach(b=>setPressed(b,b.textContent===preferred))
  $('#ticket').textContent=preferred?'Selected '+preferred+' · Confirm price and stock in store.':'Price and availability in store.'
@@ -568,7 +569,7 @@ function page(i,k){
  if(j===4)b.textContent='360°';else b.append(photoNode(i,j))
  b.onclick=()=>showView(j);tabs.append(b)
  })
- if(!dialog.open)dialog.showModal()
+ if(!dialog.open)dialog.showModal();else $('#close').focus({preventScroll:true})
  dialog.scrollTop=0;showView(k)
 }
 function route(){
@@ -610,7 +611,7 @@ function choose(j){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return
- if(b.closest('nav'))closeNav()
+ if(b.closest('nav,.brand'))closeNav()
  if(b.matches('a[href^="#product/"]')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){
  e.preventDefault();const [,slug,j]=b.hash.split('/');openProduct(products.findIndex(p=>p.slug===slug),Number(j||0));return}
  const d=b.dataset
@@ -688,25 +689,25 @@ function render(now){
  const bob=paused?0:sin(clock*1.26)*.01,turn=paused?0:sin(clock*.61)*.099
  if(host===stage){
  const portrait=w<=h,p=clamp(-section.top/max(1,section.height-h))
- orbit=paused?0:PI*ease(p/.91)
+ orbit=paused?savedOrbit:PI*ease(p/.91)
  const rect=mount.getBoundingClientRect(),base=stage.getBoundingClientRect()
  zoom=approach(zoom,zoomGoal,7)
- const scale=min(rect.width*.33,rect.height*.313)*(1+.135*zoom)
- const cx=rect.left-base.left+rect.width*.5,cy=rect.top-base.top+rect.height*(.5+bob-.05*zoom)
+ const scale=min(rect.width*(portrait?.397:.36),rect.height*.344)*(1+.105*zoom)
+ const cx=rect.left-base.left+rect.width*.5,cy=rect.top-base.top+rect.height*(.51+bob-.036*zoom)
  if(readyTextures.has(99))draw(ocean,0,0,1,x,y,1,1,clock,.05+.36*p)
- if(!paused||readyTextures.has(99)){
+ if(readyTextures.has(99)){
  for(let n=0;n<(portrait?7:14);n++){
  const u=(clock*.037+n*.037+.1)%1
  draw(fish,w*(1.06-u*1.15),h*(.32+.055*sin(n*7)+.036*sin(clock*.57+n)-.11*p),min(w,h)*.014,PI-.32,.1,.11*cos(clock+n),0,clock+n,.1)
  }
  // One continuous pass; both loop endpoints sit beyond the edges of the stage.
- const phase=(clock/24+.235)%1,arc=sin(phase*PI)
- const size=min(w*(portrait?.235:.158),h*(portrait?.149:.22))
+ const phase=(clock/24+.256)%1,arc=sin(phase*PI)
+ const size=min(w*(portrait?.218:.158),h*(portrait?.145:.22))
  const wx=w+size*3.5-phase*(w+size*7)
- const wy=h*(.46-.22*arc+.045*sin(phase*TAU+.23)+.12*p)
+ const wy=h*(portrait?.385-.068*arc+.025*sin(phase*TAU)+.105*p:.46-.22*arc+.045*sin(phase*TAU+.23)+.12*p)
  draw(whale,wx,wy,size*(.9+.1*arc),PI-.18+.34*sin(phase*TAU),.15+.18*sin(phase*TAU-.4),.13*cos(phase*PI)+.032*sin(clock*.8),0,clock,.09+.17*p)
  }
- const yaw=PI+angles[0]+orbit+turn+x*.22
+ const yaw=PI+angles[0]+orbit+(turn+x*.21)*(1-zoom)
  if(readyTextures.has(chosen?2:10)&&readyTextures.has(chosen?1:27)){
  draw(hoodie,cx,cy,scale,yaw,.045*sin(p*TAU)+y*.095,.045*sin(PI*p),chosen,clock)
  }
@@ -715,7 +716,7 @@ function render(now){
  }else if(host===viewer){
  draw(hoodie,w*.5,h*(.5+bob),min(w*.293,h*.315),PI+angles[1]+turn,0,0,product,clock)
  }else{
- const size=min(w*.32,h*.119),space=h*.112
+ const size=min(w*.33,h*.145),space=h*.117
  const value=String(Math.round((angles[2]%TAU+TAU)%TAU*360/TAU))
  if(loom.getAttribute('aria-valuenow')!==value)loom.setAttribute('aria-valuenow',value)
  for(let j=0;j<layers.length;j++){
@@ -731,7 +732,7 @@ function render(now){
  if(!paused)invalidate()
 }
 addEventListener('scroll',invalidate,{passive:true})
-addEventListener('resize',invalidate)
+addEventListener('resize',()=>{if(innerWidth>900&&innerWidth>innerHeight)closeNav();invalidate()})
 document.addEventListener('visibilitychange',()=>{last=0;invalidate()})
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseX=e.clientX/innerWidth*2-1;mouseY=e.clientY/innerHeight*2-1;invalidate()}},{passive:true})
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
