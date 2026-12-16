@@ -383,7 +383,7 @@ header .brand img{width:clamp(70px,20vw,92px)}
 }
 </style><style>
 header{padding-inline:max(14px,1.55vw)!important}
-#journey{height:214svh}
+#journey{height:321svh}
 #hero{visibility:visible;opacity:1}
 #hero .tag{left:4%;top:48%;transform:translateY(-50%);width:28%;max-width:none}
 #hero h1{font:750 min(3.72vw,7.2svh)/.97 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.058em;margin:20px 0}
@@ -539,23 +539,56 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 #hero .control,#hero #views{translate:var(--exitRail,0) 0}
 #collection>.line,#collection>.row,#collection .card>.row:first-child{translate:var(--enterRail,0) 0}
 #hero .control:has(:focus-visible),#hero #views:has(:focus-visible){translate:none}
+</style><style>
+#journey .sticky{overflow:clip}
+#hero .tag,#hero #views,#hero .control,#hero .cut{transition:none!important;text-shadow:none;will-change:translate}
+#hero .tag,#hero .control{translate:0 var(--cover,0)}
+#hero .cut{position:absolute;left:5%;top:49%;transform:translateY(-50%);translate:0 var(--fabric,115svh)}
+#hero .cut span,#hero .edition{font:600 10px/1.4 Arial;letter-spacing:.16em;color:#ceefff}
+#hero .cut h2,#hero #views strong{display:block;font:700 min(4.65vw,9svh)/.95 Arial;letter-spacing:-.065em;margin:18px 0 24px}
+#hero .cut a,#hero .tag .shopLink{pointer-events:auto;display:inline-flex;align-items:center;font:600 11px Arial;letter-spacing:.09em;border-bottom:1px solid #bdeaff;min-height:40px}
+#hero #views{translate:0 var(--spec,220svh);right:6%;width:28%;top:51%;bottom:auto;transform:translateY(-50%);background:none}
+#hero #views button{background:none;border:0;border-top:1px solid #cff0ff55;border-radius:0;padding:12px 0;min-height:44px;letter-spacing:.05em}
+#hero #views button[aria-pressed=true]{background:none;color:#aeebff;border-color:currentColor}
+#hero #views button:after{display:none}
+#hero #views small{font-size:10px;letter-spacing:.05em}
+#journey .drag{inset:12% 19% 9% 10%}
+#hero .tag{left:5%;width:29%}
+#hero h1{font:700 min(3.25vw,6.6svh)/.98 Arial;letter-spacing:-.055em}
+#hero #story{display:none}
+#hero .control{bottom:5%;right:5%}
+@media(orientation:portrait),(max-width:800px){
+#journey .drag{inset:21% 1% 18%}
+#hero .tag,#hero .cut{left:5%;width:90%;top:max(64px,10svh);transform:none}
+#hero h1,#hero .cut h2{font-size:min(6.65vw,4svh);margin:12px 0;line-height:1}
+#hero .cut h2 br{display:none}#hero .cut h2 br+em{margin:0}
+#hero .cut a,#hero .tag .shopLink{position:absolute;right:0;top:-13px;font-size:10px}
+#hero .control{bottom:5%;left:0;right:0;justify-content:center}
+#hero #views{width:90%;right:5%;top:auto;bottom:3%;transform:none;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#hero #views strong{position:absolute;bottom:78svh;width:100%;font-size:min(8vw,5svh);margin:0}
+#hero #views button{height:clamp(44px,6.4svh,62px);padding:4px 0;font-size:11px}
+#hero #views small{font-size:9px}
+}
+.flat #materialScene{display:none}
+.flat #hero #views{translate:none}
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
 <div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
 <main><section id=journey><div class=sticky>
 <div class=drag aria-label="Drag to turn hoodie" tabindex=0></div>
 <div class=pane id=hero>
+<div class="cut" id="materialScene"><span>02 &nbsp; / &nbsp; Construction</span><h2>Inside <br>the print<em>.</em></h2><a href="#technology">Explore layers ↗</a></div>
 <div class=tag><span class=edition>Series 01 &nbsp; / &nbsp; <em id=name>Deep Blue</em></span>
 <h1>Engineered <br>for motion.<br>Built to dive<em>.</em></h1>
 <p id=story></p><a class=shopLink href="#collection">Shop now <span>↗</span></a></div>
 <div id="views" role="group" aria-label="Hoodie view">
-<strong>Details matter</strong>
+<strong>Details<br>matter<em>.</em></strong>
 <button aria-pressed="true">Back graphic<small id=print></small></button>
 <button aria-pressed="false">Front graphic<small id=chest></small></button>
 <button aria-pressed="false">Pocket<small>Close-up</small></button>
 <button data-view="3" aria-label="Silhouette · Open 3D view">Silhouette<small>Open 3D view ↗</small></button></div>
 <div class=control><button aria-label="Previous design" data-cycle>←</button><span id=index>01 / 02</span><button aria-label="Next design" data-cycle>→</button></div></div>
-</div><div id=details style="position:absolute;top:32%"></div></section>
+</div><div id=details style="position:absolute;top:65%"></div></section>
 <section id=collection><div class=line><span>01 / 03</span><span>Graphic hoodies &nbsp; [02]</span></div><div class=row><h2>Collection<em>.</em></h2><span>Drag to rotate ↔</span></div>
 <div class=cards></div></section>
 <section id=technology class=tech><div class=sticky>
@@ -570,4 +603,4 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 <details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
 <details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
 </div></dialog>
-<script src="storefront.js?v=orbit8"></script></body></html>
+<script src="storefront.js?v=scenes1"></script></body></html>
