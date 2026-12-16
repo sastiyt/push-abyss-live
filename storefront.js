@@ -471,7 +471,7 @@ gl.uniform2f(uniforms.viewportSize,canvas.width,canvas.height);
 
 
 const names=['Deep Blue','Lost in Space'],pics=[[23,13,6,7],[4,5,0,3]],dialog=$('dialog'),modal=$('#modalCanvas'),ctx=modal.getContext('2d'),hero=$('#hero')
-let chosen=0,tab=0,layer=-1,mouseX=0,mouseY=0,x=0,y=0,clock=0,last=0,raf=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,paused=reduced
+let featured=0,chosen=0,tab=0,layer=-1,mouseX=0,mouseY=0,x=0,y=0,clock=0,last=0,raf=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,paused=reduced
 let angles=[0,0,0,0,0],goals=[0,0,0,0,0],pitch=0,zoom=1,activeDrag=false
 let slots,draw;let flat=false
 function flatPhotos(){
@@ -661,7 +661,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWheel
 
 function updateMotion(){document.body.classList.toggle("still",paused);$('#motion').textContent='Motion ['+(paused?'off':'on')+']';document.documentElement.style.scrollBehavior=paused?'auto':'smooth';invalidate()}
 $('#motion').onclick=()=>{
- const current=PI*ease(scrollY/max(1,($('#journey').offsetHeight-$('#journey .sticky').clientHeight)*.84))
+ const current=journeyTurn(scrollY/max(1,$('#journey').offsetHeight-$('#journey .sticky').clientHeight))
  const delta=paused?-current:current
  angles[0]+=delta;goals[0]+=delta;paused=!paused;updateMotion()
 }
@@ -710,9 +710,10 @@ loom.onpointermove=e=>{if(loom.hasPointerCapture(e.pointerId)){loomTarget=loomDo
 loom.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)){e.preventDefault();loomTarget+=e.key==='ArrowLeft'?-.55:.55;invalidate()}}
 
 const presets=all('#views button:not([data-view])')
-function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:PI*ease(scrollY/max(1,($('#journey').offsetHeight-$('#journey .sticky').clientHeight)*.84)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
+function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));zoomGoal=j===2?1:0;viewOffset=scrollY;let a=[0,PI,PI-.42][j]-(paused?0:journeyTurn(scrollY/max(1,$('#journey').offsetHeight-$('#journey .sticky').clientHeight)));goals[0]=a+Math.round((angles[0]-a)/TAU)*TAU;invalidate()}
 presets.forEach((b,j)=>b.onclick=()=>chooseView(j))
 $('.drag').addEventListener('pointerdown',event=>{if(event?.pointerType==='touch')return;zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
+function journeyTurn(p){return PI*ease(p/.46)+.54*ease((p-.56)/.44)}
 function ease(q){q=clamp(q);return q*q*(3-2*q)}
 $('#skip').onclick=()=>{introTime=9;invalidate()}
 $('#again').onclick=()=>{
@@ -780,29 +781,43 @@ if(slowFrames>=12&&pixelBudget>420000){
  }else{
  let section=$('#journey').getBoundingClientRect(),top=$('#journey .sticky').getBoundingClientRect().top
 const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
- const scrollTurn=paused?0:PI*ease(p/.84)
- for(const surface of surfaces)if(surface.node.hidden===localModels)surface.node.hidden=!localModels
+ const scrollTurn=paused?0:journeyTurn(p)
+ const travel=max(1,section.height-h)
+ const landing=clamp((scrollPos-travel)/max(1,h-70))
+ const dock=ease(landing)
+ // Keep the selected card first on stacked screens. Freeze order during browsing.
+ if(!landing)featured=chosen
+
+ // Slot offsets may be relative to each individual article.
+ const column=localModels&&Math.abs(slots[0].getBoundingClientRect().left-slots[1].getBoundingClientRect().left)<2
+ slots.forEach((el,j)=>{
+   const order=column&&featured===j?'-1':''
+   if(el.parentElement.style.order!==order)el.parentElement.style.order=order
+ })
+ const design=column?featured:chosen
+ const target=slots[design].getBoundingClientRect()
+ const center=target.top+target.height*(.5+bob)
+ const flying=localModels&&!paused&&landing<1
+ const first=ease(p/.46),second=ease((p-.54)/.46)
+ const sweep=paused?0:(first-2*second)*(1-dock)
+ const lift=paused?0:sin(PI*first)+.8*sin(PI*second)
+ const heroBox=surfaces[0].el.getBoundingClientRect()
+ for(const [j,surface] of surfaces.entries()){
+   const hide=!localModels||(j===0&&!paused)||(flying&&j===design+1)
+   if(surface.node.hidden!==hide)surface.node.hidden=hide
+ }
  if(localModels){
    const boxes=surfaces.map(o=>o.el.getBoundingClientRect())
    const visible=r=>r.bottom>-80&&r.top<fullHeight+80
-   if(visible(boxes[0]))garment(0,boxes[0],PI+angles[0]+scrollTurn+turn,0,.025*sin(p*PI),chosen,1+.09*closeUp,bob,dpr)
+   if(paused&&visible(heroBox))garment(0,heroBox,PI+angles[0],0,0,chosen,1+.09*closeUp,bob,dpr)
    for(let j=0;j<2;j++){
     const r=boxes[j+1]
-    if(visible(r))garment(j+1,r,PI+angles[j+1]+turn+(j?-.22:.22),0,0,j,1,bob,dpr)
+    if(!surfaces[j+1].node.hidden&&visible(r))garment(j+1,r,PI+angles[j+1]+turn+(j?-.22:.22),0,0,j,1,bob,dpr)
    }
    const f=$('#finished').getBoundingClientRect()
    if(visible(boxes[3]))garment(3,boxes[3],PI+angles[4]+(paused?0:TAU*ease((h-f.top)/(h+f.height)))+turn,0,.025,chosen,1,bob,dpr)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  }
- const target=slots[chosen].getBoundingClientRect()
-
- const center=target.top+target.height*(.5+bob)
-
- const arrival=section.bottom+scrollY-70
- const route=clamp(scrollPos/max(h,arrival))
- const landing=clamp((route-.47)/.53)
- const dock=ease(landing)
- const glide=sin(PI*route)
  const inkTop=$('#technology').getBoundingClientRect().top+scrollY
  depth=.45*ease(scrollPos/(h*1.13))+.29*ease((scrollPos-.86*h)/(1.43*h))+.26*ease((scrollPos-2*h)/max(.4*h,inkTop-2.25*h))
 
@@ -860,20 +875,20 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  // Separate the turn into Details from the final alignment with the slot.
 
  // One continuous arc from the hero to the measured position inside the card.
- const bank=sin(PI*landing)
- const reach=dock
- const cx=mix(w*((mobile?.5:.528)+.012*x),target.left+target.width/2,reach)
- const startY=h*((mobile?(h<650?.462:.485):.49)+bob-.025*closeUp)
- const cy=mix(startY,center,reach)
- const size=mix(unit*(1+(mobile?.10:.24)*closeUp),slotSize(target),dock)
- // Turn to the chest during the pinned interval, then return to the back on arrival.
- const orbit=scrollTurn+(localModels||paused?0:PI*ease((route-.52)/.48))
+ const bank=paused?0:sin(PI*landing)
+ const fit=r=>min(r.width*.361,r.height*.366)
+ const startX=localModels?heroBox.left+heroBox.width/2:w*(.528+.012*x)
+ const startY=localModels?heroBox.top-top+heroBox.height*(.5+bob):h*(.49+bob-.025*closeUp)
+ const cx=mix(startX,target.left+target.width/2,dock)+w*((mobile?.085:.094)*sweep+.068*bank)
+ const cy=mix(startY,center,dock)-h*(.048*lift+.06*bank)
+ const size=mix((localModels?fit(heroBox):unit)*(1+(localModels?.09:.24)*closeUp+(paused?0:.12*first-.18*second)),localModels?fit(target):slotSize(target),dock)
+ const orbit=scrollTurn+(paused?0:(PI-.54)*dock)
  if(!activeDrag&&section.bottom>=h){
  const facing=closeUp>.55?2:Math.cos(angles[0]+orbit)>0?0:1
  presets.forEach((b,j)=>{const flag=String(j===facing);if(b.getAttribute('aria-pressed')!==flag)b.setAttribute('aria-pressed',flag)})
  }
- const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(x*.22,angles[chosen+1]+x*.32+(chosen?-.27:.27),dock)+turn
- if(!localModels&&cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,mix(y*.12,y*.09,dock)-.07*bank,.045*bank,chosen,clock)
+ const yaw=PI+mix(angles[0],TAU*Math.round(angles[0]/TAU),dock)+orbit+mix(localModels?0:x*.22,angles[design+1]+(localModels?0:x*.32)+(design?-1:1)*(localModels?.22:.27),dock)+turn
+ if((!localModels||flying)&&cy>-h*.65&&cy<h*1.55)draw(hoodie,cx,cy,size,yaw,(localModels?0:mix(y*.12,y*.09,dock))-.07*bank+.09*lift,.065*sweep-.08*bank,design,clock)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
