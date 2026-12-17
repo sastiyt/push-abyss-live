@@ -276,10 +276,13 @@ void main(){
 
  if(kind>9.5){
  float glow=.17+.5*max(0.,normalize(normal).y)+.32*tex.y;
- gl_FragColor=vec4(mix(vec3(.004,.045,.076),vec3(.06,.39,.44),glow*.68+.17*smoothstep(.38,1.2,pos.y)*(.7+.3*sin(time*.88+pos.x*7.)))*(1.-.59*layer),1.);return;}
+ gl_FragColor=vec4(mix(vec3(.004,.045,.076),mix(vec3(.96,.36,.21),vec3(.12,.78,.77),smoothstep(.1,.72,layer)),glow*.83+.17*smoothstep(.38,1.2,pos.y)*(.7+.3*sin(time*.88+pos.x*7.)))*(1.-.59*layer),1.);return;}
  if(kind>8.5){
  vec3 body=mix(vec3(.035,.19,.27),vec3(.48,.84,.88),smoothstep(-.16,.24,-pos.y)*.64+.16*abs(normal.z));
- gl_FragColor=vec4(mix(body,vec3(.028,.32,.44),.26)*(.92-.52*layer),1.);return;}
+ vec3 hue=mix(vec3(.06,.78,.96),vec3(1.,.57,.11),step(.47,layer));
+ body=mix(body,hue,.56+.19*cos(pos.x*8.));
+ body*=1.-.76*(1.-smoothstep(.026,.079,length(pos.xy-vec2(.64,.052))));
+ gl_FragColor=vec4(body*(.83+.24*normal.y),1.);return;}
 
  vec3 N=normalize(normal);if(N.z<0.)N=-N;
  float rim=pow(max(0.,1.-N.z),2.6);
@@ -408,7 +411,11 @@ float weave=sin(tex.x*355.)*cos(tex.y*395.);
 
 
  }
-if(pose.w>.5)col=mix(col*vec3(.49,.72,.88),vec3(.009,.24,.35),.33+.22*layer);
+if(pose.w>.5){
+ float crest=pow(max(0.,N.y*.83+N.z*.45-N.x*.15),4.);
+ col=mix(col*vec3(.29,.61,.79),vec3(.004,.131,.211),.25+.12*layer);
+ col*=1.-.69*smoothstep(.39,.92,abs(pos.z)); col+=vec3(.34,.79,.98)*(crest*.42+rim*.48*max(0.,N.y))*(.82+.18*sin(time+pos.x*7.+pos.z*4.));
+ }
  gl_FragColor=vec4(col,1.);
 
 
@@ -445,7 +452,7 @@ function makeWorld(gl,main){
  precision highp float;
  uniform float mode,sec,alpha,aspect;
  uniform vec2 eye;
- uniform sampler2D plate,spaceMap,cliff;
+ uniform sampler2D plate,spaceMap,cliff,reefTex;
  uniform float travel,orbitY;
  varying vec2 uv;
  varying float relief;
@@ -466,7 +473,17 @@ function makeWorld(gl,main){
    vec2 cursor=vec2((uv.x-.5-eye.x*.5)*aspect,uv.y-.5-eye.y*.5);
    float glow=exp(-dot(cursor,cursor)*10.);
    vec3 col;
-   if(mode==1.){
+   if(mode==2.){
+     vec2 p=.5+(uv-.5)*vec2(.935,.923)+eye*.024;
+     p.y+=.033*sin(travel*2.3+p.x*4.)+.025*sin(travel*.86);
+     float side=abs(p.x-.5)*2.;
+     float mask=smoothstep(.55,.91,p.y+.26*side*side)*smoothstep(.28,.86,side);
+     vec3 coral=texture2D(reefTex,clamp(p,.01,.999)).rgb;
+     float detail=smoothstep(.04,.24,coral.g-coral.r);
+     vec3 tint=mix(vec3(.33,.77,.86),vec3(.75,1.18,1.12),detail);
+     gl_FragColor=vec4(coral*tint*(.91+.09*wave(p*15.)+.19*glow),mask*.95);
+     return;
+   }else if(mode==1.){
      vec3 stone=texture2D(plate,uv).rgb;
      float sparkle=.38+.14*wave(uv*vec2(15.,10.)+eye*.3);
      col=mix(stone,vec3(dot(stone,vec3(.24,.65,.11))),.24)*(.49+.18*relief+.12*glow+.13*sparkle)/(1.+stone*.48);
@@ -487,19 +504,26 @@ function makeWorld(gl,main){
      col+=vec3(.001,.103,.13)*inlet*(.88+.065*wave(st*vec2(12.,22.)));
      // A broad diagonal current carries the star field. Only radiance, never
      // the rectangular black backing of the orbital texture, enters the water.
-     float stream=st.y+.69*orbitY+.20*(st.x-.68)+.028*wave(vec2(st.x*5.,y*2.));
-     float basin=exp(-3.5*(stream-.49)*(stream-.49));
+     float stream=st.y+.32*orbitY+.20*(st.x-.68)+.028*wave(vec2(st.x*5.,y*2.));
+     float basin=exp(-1.7*(stream-.49)*(stream-.49));
      col*=1.-.78*basin*smoothstep(.22,.97,st.x);
      float scale=max(.94,aspect*.5);
-     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+.74*orbitY)*2.*scale/aspect);
+     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .26*orbitY)*2.*scale/aspect);
      sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
      if(sky.y>0. && sky.y<.92 && sky.x>.32){
-       float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.14,sky.y)*(1.-smoothstep(.60,.92,sky.y));
+       float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.26,sky.y)*(1.-smoothstep(.60,.92,sky.y));
        vec3 cosmos=texture2D(spaceMap,vec2(1.-abs(1.-sky.x),sky.y)).rgb;
-       col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.81+.05*glow);
+       col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.98+.05*glow)*exp(-.83*orbitY*orbitY);
      }
      float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
      col+=vec3(.002,.069,.094)*plume*(.85+.12*wave(st*vec2(8.,3.)));
+     // Slanting sunlight travels across the open water above the whale.
+     float pool=exp(-.92*orbitY*orbitY);
+     float sun=beams(vec2(st.x,st.y*.72),.105);
+     col+=pool*vec3(.083,.54,.72)*(sun+.28*exp(-st.y*4.-st.x*4.));
+     vec2 ridge=vec2(.05+.90*st.x,.55+.44*st.y+.023*sin(travel*1.3)+.012*eye.y);
+     float shore=smoothstep(.49,1.1,st.y+.35*abs(st.x-.5));
+     col=mix(col,texture2D(reefTex,ridge).rgb*.71+sea*.29,shore*.77);
      float rim=abs(st.x-.5)*2.;
      float wallY=st.y+.56*travel;
      float wrap=1.-abs(mod(wallY,2.)-1.);
@@ -519,15 +543,15 @@ function makeWorld(gl,main){
  gl.linkProgram(prog)
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
  const attr=gl.getAttribLocation(prog,'point')
- const u=Object.fromEntries(['mode','eye','alpha','sec','aspect','travel','orbitY','spaceMap','cliff'].map(n=>[n,gl.getUniformLocation(prog,n)]))
- const plates=[0,1,2].map(i=>{
+ const u=Object.fromEntries(['mode','eye','alpha','sec','aspect','travel','orbitY','spaceMap','cliff','reefTex'].map(n=>[n,gl.getUniformLocation(prog,n)]))
+ const plates=[0,1,2,3].map(i=>{
    const tex=gl.createTexture(),img=new Image()
    gl.bindTexture(gl.TEXTURE_2D,tex)
    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,3,7,255]))
    img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);invalidate()}
-   img.src='depth'+i+'.webp';return tex
+   img.src=i===3?'ocean.webp':'depth'+i+'.webp';return tex
  })
  function mesh(points){
    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -561,7 +585,7 @@ function makeWorld(gl,main){
    gl.useProgram(prog);gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,plates[0])
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,plates[1]);gl.uniform1i(u.spaceMap,1)
-   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,plates[2]);gl.uniform1i(u.cliff,2)
+   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,plates[2]);gl.uniform1i(u.cliff,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,plates[3]);gl.uniform1i(u.reefTex,3)
    gl.uniform1f(u.travel,dive);gl.uniform1f(u.orbitY,windowY)
    gl.uniform1f(u.mode,mode);gl.uniform1f(u.sec,time);gl.uniform1f(u.alpha,alpha)
    gl.uniform1f(u.aspect,canvas.width/canvas.height)
@@ -569,7 +593,7 @@ function makeWorld(gl,main){
    gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND)
    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
    gl.enableVertexAttribArray(attr)
-   for(const m of mode===1?[arch,ledge]:[quad]){
+   for(const m of mode===1?[arch]:[quad]){
      gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(attr,3,gl.FLOAT,false,0,0)
      gl.drawArrays(gl.TRIANGLE_STRIP,0,m.count)
    }
@@ -862,6 +886,14 @@ document.documentElement.onpointerleave=()=>{pointerSeen=false;mouseX=mouseY=0;i
 onscroll=onresize=invalidate
 let introTime=0,loadedCount=0,fishX=0,fishY=0,fishYaw=-.46,direction=1
 let reefReady=false,fly=0,follow=0,depth=0,scrollPos=scrollY,driftX=0,driftY=0,calfTurn=0
+const vents=document.createElement('div')
+Object.assign(vents.style,{position:'fixed',inset:'0',overflow:'hidden',pointerEvents:'none',zIndex:'1'})
+document.body.append(vents)
+const pearls=Array.from({length:innerWidth<700?18:42},(_,i)=>{
+ const el=document.createElement('i'),d=2+5*((i*17)%13)/13
+ el.style.cssText='position:absolute;top:0;left:0;border-radius:50%;width:'+d+'px;height:'+d+'px;background:radial-gradient(circle at 32% 23%,#e8ffff 3%,transparent 24%),radial-gradient(circle,transparent 44%,#75c9eb99 62%,transparent 73%);'
+ vents.append(el);return el
+})
 const motes=$('#drift')
 const finePointer=matchMedia('(hover:hover) and (pointer:fine)')
 ;let mouseCapable=finePointer.matches,pixelBudget=finePointer.matches?1250000:670000,slowFrames=0
@@ -1035,6 +1067,12 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
  document.body.classList.toggle('coverPage',p<.39)
  renderWorld(0,1,clock,x,y,dive,windowY)
+ pearls.forEach((el,i)=>{
+   const a=(clock*(.048+.013*sin(i*71))+i*.618+.13*dive)%1
+   const left=.5+(i%2?1:-1)*(.40+.048*sin(i*23)+.022*sin(clock*.88+i)-.055*a)+.024*x
+   el.style.transform='translate3d('+left*100+'vw,'+(1.02-.97*a+.02*y)*100+'vh,0)'
+   el.style.opacity=fade*.55*sin(PI*a)
+ })
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
  motes.style.opacity=fade*(.21-.12*depth)
  const world=dive<2.1?1:0
@@ -1080,9 +1118,9 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const pointerCalf=()=>draw(calf,w*(.5+.5*fishX)-28*direction,h*(.5+.5*fishY)+21+4*sin(clock*1.8),min(16,w*.014),fishYaw,.13,calfTurn+.045*sin(clock*1.7),0,clock*1.42)
  const nearRim=dive<.95&&(abs(fishX)>.68||abs(fishY)>.62)
  if(trail&&nearRim)pointerCalf()
- if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
+ 
  // Keep the school in the same current when the scroll direction reverses.
- if(abs(windowY)<1.5){
+ if(abs(windowY)<2.1){
    const flow=clock*.48
    for(let i=0;i<(mobile?7:14);i++){
      const lane=i%3,phase=flow+i*2.39
@@ -1092,8 +1130,24 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      if(py<-.04||py>1.04||px<-.04||px>1.04)continue
      draw(fish,w*px,h*py,min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
    }
-   const drift=clock*.24
-   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316-.78*windowY+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
+   const swim=(clock*.017+.408)%1
+   const route=.735-1.17*swim-.092*sin(TAU*swim)
+   draw(whale,w*(route+.014*x),h*(.51-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
+ }
+ // Reef residents remain in view past the collection.
+ if(introTime>1.86){
+   for(let j=0;j<(mobile?15:32);j++){
+     const group=j%4,u=(clock*(.032+.005*group)+.028*Math.floor(j/4)+.014*sin(j*3.97)+group*.28+.015*sin(j*33))%1
+     const dir=group%2?1:-1,fx=.5+dir*(u-.5)*1.22+.024*x
+     const fy=.47+.32*sin(group*2.4+.52*dive)+.057*sin(u*8+clock*.46)+.038*cos(j*7.41)+.012*sin(clock*.65+j)+.028*y
+     draw(fish,w*fx,h*fy,min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
+   }
+   if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
+   renderWorld(2,1,clock,x,y,dive,windowY)
+   for(let j=0;j<6;j++){
+     const sign=j%2?1:-1,k=Math.floor(j/2),r=min(w,h)*[.133,.084,.058][k]
+     draw(j%2?fanA:fanB,w*(.5+sign*(.474-k*.052+.015*sin(dive*1.4+j))-.018*x),h*(1.025+.022*sin(dive*1.7+j)-.014*y),r,sign*.37,.17,sign*.33,0,clock+j,k*.44)
+   }
  }
  function slotSize(r){return min(r.width*.31,r.height*.36)}
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
