@@ -513,16 +513,16 @@ function makeWorld(gl,main){
  vec3 orbit(vec3 bg,vec2 p){
    float r=length(p);
    if(r>2.6)return bg;
-   float angle=.36;
+   float angle=.36+.036*eye.x+.028*sin(sec*.31);
    vec2 q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
-   float tilt=.205;
+   float tilt=.205+.031*eye.y+.025*sin(sec*.27);
    float rr=length(vec2(q.x,q.y/tilt));
    float side=clamp(.53-.45*p.x-.32*p.y,.04,1.);
    vec3 rose=vec3(1.,.32,.39);
    vec3 c=bg+rose*side*(.39*exp(-12.*abs(r-1.))+.12*exp(-3.*abs(r-1.)));
    if(r<1.015){
      vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-r*r)));
-     float a=sec*.078;
+     float a=sec*.17+.38*eye.x;
      vec3 v=n;v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
      float t=.52*terrain(v*4.)+.26*terrain(v*11.)+.15*terrain(v*28.)+.07*terrain(v*76.);
      float light=max(0.,dot(n,normalize(vec3(-.92,.32,-.27))));
@@ -534,10 +534,10 @@ function makeWorld(gl,main){
    }
    if(rr>1.15&&rr<2.22&&(q.y>0.||r>1.)){
      float phase=atan(q.y/tilt,q.x);
-     float lane=rr+.002*sin(phase*3.-sec*.31);
+     float lane=rr+.011*sin(phase*3.-sec*.56)+.005*cos(phase*6.+sec*.37);
      float bands=.36+.15*sin(lane*61.)+.10*sin(lane*113.)+.11*cos(lane*25.);
-     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.42),9.);
-     float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.28+rr*9.);
+     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.94),9.);
+     float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.55+rr*9.);
      float mask=smoothstep(1.15,1.5,rr)*(1.-smoothstep(1.78,2.22,rr))*smoothstep(.01,.045,abs(rr-1.69));
      c+=vec3(.96,.37,.42)*mask*bands*dust*(.52+.47*side);
    }
@@ -588,7 +588,8 @@ function makeWorld(gl,main){
      float basin=exp(-1.7*(stream-.49)*(stream-.49));
      col*=1.-.78*basin*(1.-smoothstep(.25,.95,orbitY))*smoothstep(.22,.97,st.x);
      float scale=max(.94,aspect*.5);
-     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .065*orbitY)*2.*scale/aspect);
+     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .26*orbitY)*2.*scale/aspect);
+     sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
      
      if(sky.y>0. && sky.y<.92 && sky.x>.32){
        float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.26,sky.y)*(1.-smoothstep(.60,.92,sky.y));
@@ -598,9 +599,9 @@ function makeWorld(gl,main){
      }
      float portrait=1.-smoothstep(.78,1.35,aspect);
      float radius=mix(.144,.119,portrait)*min(1.,aspect);
-     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait);
-     vec2 delta=(st-center+vec2(.0,.065*orbitY))*vec2(aspect,1.);
-     float visibility=smoothstep(-.16,-.01,orbitY)*exp(-2.55*orbitY*orbitY)*(1.-smoothstep(.42,.94,orbitY));
+     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
+     vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
+     float visibility=exp(-2.55*orbitY*orbitY);
      if(visibility>.002){
        float east=smoothstep(.39,.81,st.x)*visibility;
        // Keep the distant sky fixed. Sample at the image's native proportions.
@@ -1136,7 +1137,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  }
  moveRail('--exitRail',leave)
  moveRail('--enterRail',enter)
- const reveal=paused?1:ease(clamp((landing-.46)/.51))
+
  const flying=localModels&&!paused&&landing<1
  const compact=mobile||w<=800
  const first=ease((p-.045)/.60),second=ease((p-.30)/.595)
@@ -1157,7 +1158,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const heroBox=surfaces[0].el.getBoundingClientRect()
  for(const [j,surface] of surfaces.entries()){
    const hide=!localModels||(j===0&&!paused)||(flying&&j===design+1)
-   if(localModels&&j>0)surface.node.style.opacity=j===design+1?'1':String(reveal);if(surface.node.hidden!==hide)surface.node.hidden=hide
+   if(surface.node.hidden!==hide)surface.node.hidden=hide
  }
  if(localModels){
    const boxes=surfaces.map(o=>o.el.getBoundingClientRect())
@@ -1188,11 +1189,11 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const path=compact?.5-.025*a+.035*b:.5+.157*b
  const startX=w*(path+x*.006)
  const startY=h*((compact?.515:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
- const cx=mix(startX,target.left+target.width/2,ease(clamp(landing/.65)))
- const cy=mix(startY,center-(1-landing)*(h-70),dock)+(h-70)*(1-landing)*landing*landing
+ const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
+ const cy=mix(startY,center,dock)-h*.046*bank
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
  const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.412:h*.39,compact?h*.222:min(startY,h-startY)*.83)
- const size=mix(heroSize,localModels?fit(target):slotSize(target),ease(clamp(landing/.72)))
+ const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
  const dive=scrollPos/h
  const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
  document.body.classList.toggle('coverPage',p<.39)
@@ -1261,9 +1262,9 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      if(py<-.04||py>1.04||px<-.04||px>1.04)continue
      draw(fish,w*px,h*py,waterOnly(px)*min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
    }
-   const swim=(clock*.010+.395)%1
-   const route=1.42-1.84*swim-.177*sin(TAU*swim)
-   draw(whale,w*(route+.014*x),h*(.58-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
+   const swim=(clock*.017+.408)%1
+   const route=.735-1.17*swim-.092*sin(TAU*swim)
+   draw(whale,w*(route+.014*x),h*(.51-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
  }
  // Reef residents remain in view past the collection.
  if(introTime>1.86){
@@ -1300,7 +1301,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
- draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob)+(1-reveal)*h*.45,slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
+ draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
 
 
