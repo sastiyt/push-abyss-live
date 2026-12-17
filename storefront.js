@@ -430,7 +430,7 @@ function makeWorld(gl,main){
  const vs=`
  attribute vec3 point;
  uniform vec2 eye;
- uniform float mode;
+ uniform float mode,travel;
  varying vec2 uv;
  varying float relief;
  void main(){
@@ -438,14 +438,15 @@ function makeWorld(gl,main){
    vec2 pos=(uv-.5)*vec2(2.,-2.);
    float z=point.z;
    float d=1.-.32*z;
-   if(mode==1.)pos=pos*1.052+vec2(-eye.x,eye.y)*vec2(.044,.065)*z/d;
+   if(mode==1.)pos=pos*(1.052+min(travel,2.)*(1.6+z))+vec2(-eye.x,eye.y)*vec2(.044,.065)*z/d;
    gl_Position=vec4(pos*d,-z*.5,d);
  }`
  const fs=`
  precision highp float;
  uniform float mode,sec,alpha,aspect;
  uniform vec2 eye;
- uniform sampler2D plate;
+ uniform sampler2D plate,spaceMap,cliff;
+ uniform float travel,orbitY;
  varying vec2 uv;
  varying float relief;
  float wave(vec2 p){
@@ -468,48 +469,44 @@ function makeWorld(gl,main){
    if(mode==1.){
      vec3 stone=texture2D(plate,uv).rgb;
      float sparkle=light(uv*vec2(62.,33.)+relief*1.4+eye*.42);
-     col=stone*(.57+.22*relief+.32*glow+.48*sparkle+.09*wave(uv*18.));
-   }else if(mode==0.){
-     st=(uv-.5)*.96+.5+eye*.009;
-     float y=st.y;
-     float ray=beams(st,.5)+.36*beams(st,.414);
-     vec2 ripple=vec2(wave(st*vec2(27.,68.)),wave(st*vec2(51.,106.)));
-     vec2 q=st+ripple*vec2(.002,.003)+cursor*glow*.018;
-     // Sample only the surface and seabed. Open water is procedural.
-     vec3 top=texture2D(plate,vec2(q.x,min(q.y,.172))).rgb;
-     vec3 sea=mix(vec3(.004,.055,.104),vec3(.006,.31,.46),exp(-y*2.4)*(.95-.68*abs(st.x-.5)));
-     sea+=vec3(.035,.43,.56)*ray+vec3(.0,.044,.068)*glow;
-     col=mix(top*.83,sea,smoothstep(.075,.174,y));
-     if(y>.60){
-       vec2 bed=vec2((st.x-.5)*32.,7.)/(y-.40);
-       vec3 sand=texture2D(plate,q+eye*.005).rgb;
-       sand*=.69+.16*wave(bed*.34)+.35*glow;
-       sand+=vec3(.06,.28,.33)*light(bed+eye*.54);
-       col=mix(col,sand,smoothstep(.615,.865,y));
-     }
-   }else if(mode==2.){
-     vec2 a=(uv-.5)*.98+.5+eye*.004;
-     float side=1.-smoothstep(.31,.52,a.x);
-     vec2 sky=a+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
-     float orbit=1.-smoothstep(.18,.32,length((a-vec2(.85,.32))*vec2(1.1,1.)));
-     sky+=orbit*(eye*.004+vec2(.001,.003)*sin(sec*.43));
-     sky+=side*.0018*vec2(wave(a*40.),wave(a*56.));
-     col=texture2D(plate,sky).rgb;
-     if(aspect<1.6){
-       vec2 body=vec2(.853+(sky.x-.804)*.93,.317+(sky.y-.31)*1.86/aspect);
-       vec3 space=texture2D(plate,vec2(.54+.4*sky.x,.58+.42*sky.y)).rgb;
-       float mask=smoothstep(.35,.58,sky.x)*(1.-smoothstep(.49,.72,sky.y));
-       float disk=smoothstep(.01,.15,body.y)*(1.-smoothstep(.52,.67,body.y))*smoothstep(.48,.66,body.x);
-       col=mix(col,mix(space*.7,texture2D(plate,body).rgb,disk),mask);
-     }
-     float pool=side*smoothstep(.10,.17,a.y)*(1.-smoothstep(.48,.62,a.y));
-     col=mix(col,vec3(.002,.079,.135)*exp(-a.y),pool);
-     col+=side*vec3(.03,.28,.39)*beams(a,.065);
-     col*=.72+.08*glow+.035*wave(a*12.);
+     col=mix(stone,vec3(dot(stone,vec3(.24,.65,.11))),.24)*(.56+.19*relief+.16*glow+.17*sparkle+.036*wave(uv*18.))/(1.+stone*.48);
    }else{
-     float edge=pow(abs(uv.x-.5)*2.,3.);
-     vec2 q=(uv-.5)*.959+.5+(eye+vec2(.18*sin(sec*.3),.14*cos(sec*.35)))*(.003+.014*edge);
-     col=texture2D(plate,q).rgb*(.93+.19*glow+.08*wave(q*18.));
+     // A single water column. Each feature occupies a position along the dive.
+     st=(uv-.5)*.96+.5+eye*.009;
+     float y=st.y+.48*travel;
+     vec2 q=st+vec2(wave(st*vec2(27.,68.)),wave(st*vec2(51.,106.)))*vec2(.002,.003)+cursor*glow*.018;
+     float rays=beams(vec2(st.x,y*.57+.035),.50)+.33*beams(vec2(st.x,y*.7),.39);
+     vec3 sea=mix(vec3(.002,.036,.078),vec3(.006,.32,.47),exp(-y*1.63)*(.99-.78*abs(st.x-.5)));
+     sea+=vec3(.045,.37,.48)*rays+vec3(.0,.041,.057)*glow;
+     vec2 shaft=vec2(st.x-.72,(y-1.13)*.65);
+     sea+=vec3(.012,.215,.346)*exp(-dot(shaft,shaft)*6.);
+     col=sea;
+     if(y<.18)col=mix(texture2D(plate,vec2(q.x,min(q.y+.48*travel,.172))).rgb*.79,sea,smoothstep(.068,.17,y));
+     // Pass over the illuminated shelf into the canyon.
+     float shelf=(st.y-.50)/(1.+travel*2.2)+.50;
+     if(shelf>.60){
+       vec2 bed=vec2((st.x-.5)*32.,7.)/(shelf-.40);
+       vec3 sand=texture2D(plate,vec2(q.x,shelf+q.y-st.y)).rgb;
+       sand*=.56+.08*wave(bed*.34)+.20*glow;
+       sand+=vec3(.04,.18,.22)*light(bed+eye*.54);
+       col=mix(col,sand,smoothstep(.60,.92,shelf));
+     }
+     // The orbital window travels through the water with the collection.
+     vec2 sky=vec2(.85+(st.x-.85)*aspect*.5,st.y+orbitY);
+     if(aspect<1.6)sky=vec2(.85+(st.x-.79)*.92,.32+(st.y+orbitY-.32)*1.84/aspect);
+     sky+=eye*.006+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
+     if(sky.y>0. && sky.y<.94 && sky.x>.31){
+       float edge=smoothstep(.31,.56,sky.x)*smoothstep(.0,.145,sky.y)*(1.-smoothstep(.62,.94,sky.y));
+       vec3 cosmos=texture2D(spaceMap,vec2(1.-abs(1.-sky.x),sky.y)).rgb;
+       col=mix(col,cosmos*(.83+.06*glow)+sea*.09,edge);
+     }
+     float rim=abs(st.x-.5)*2.;
+     float wallY=st.y+.56*travel;
+     float wrap=1.-abs(mod(wallY,2.)-1.);
+     vec2 wallUV=vec2(.5+(st.x-.5)*(.94+.048*sin(wallY*2.1)),wrap)+eye*.012;
+     vec3 rock=texture2D(cliff,wallUV).rgb;
+     float wall=smoothstep(.58,.99,rim)*smoothstep(.30,1.21,wallY);
+     col=mix(col,rock*(1.08+.09*wave(wallUV*11.)+.15*glow)+sea*.18,wall);
    }
    col*=1.-.29*smoothstep(.34,.72,length(uv-.5));
    gl_FragColor=vec4(col,alpha);
@@ -522,7 +519,7 @@ function makeWorld(gl,main){
  gl.linkProgram(prog)
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
  const attr=gl.getAttribLocation(prog,'point')
- const u=Object.fromEntries(['mode','eye','alpha','sec','aspect'].map(n=>[n,gl.getUniformLocation(prog,n)]))
+ const u=Object.fromEntries(['mode','eye','alpha','sec','aspect','travel','orbitY','spaceMap','cliff'].map(n=>[n,gl.getUniformLocation(prog,n)]))
  const plates=[0,1,2].map(i=>{
    const tex=gl.createTexture(),img=new Image()
    gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -559,10 +556,13 @@ function makeWorld(gl,main){
  }
  const arch=rim([[0,197],[14,178],[18,155],[31,145],[39,123],[55,112],[83,101],[99,72],[118,60],[177,50],[201,39],[246,31],[273,22],[290,10],[370,1],[397,6],[441,24],[474,28],[500,36],[551,38],[585,53],[628,63],[658,92],[664,118],[689,155],[700,205]],false)
  const ledge=rim([[0,180],[15,201],[49,217],[60,240],[86,268],[119,293],[136,307],[177,314],[188,333],[212,350],[498,350],[542,328],[558,296],[598,282],[626,244],[662,224],[700,183]],true)
- return (mode,alpha,time,x,y)=>{
+ return (mode,alpha,time,x,y,dive,windowY)=>{
    if(alpha<=0)return
    gl.useProgram(prog);gl.activeTexture(gl.TEXTURE0)
-   gl.bindTexture(gl.TEXTURE_2D,plates[Math.max(0,mode-1)])
+   gl.bindTexture(gl.TEXTURE_2D,plates[0])
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,plates[1]);gl.uniform1i(u.spaceMap,1)
+   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,plates[2]);gl.uniform1i(u.cliff,2)
+   gl.uniform1f(u.travel,dive);gl.uniform1f(u.orbitY,windowY)
    gl.uniform1f(u.mode,mode);gl.uniform1f(u.sec,time);gl.uniform1f(u.alpha,alpha)
    gl.uniform1f(u.aspect,canvas.width/canvas.height)
    gl.uniform2f(u.eye,x+.14*Math.sin(time*.43),y+.10*Math.cos(time*.51))
@@ -1031,29 +1031,13 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
  const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.478:h*.39,compact?h*.2665:min(startY,h-startY)*.83)
  const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
- const cave=1-ease((p-.13)/.48)
- const collection=ease(landing)
- const trench=ease(1-(inkTop-scrollPos)/h)
- const weight=max(cave,collection)
- document.body.classList.toggle('coverPage',cave>.5)
- if(reefReady&&weight<1)draw(ocean,0,0,1,x,y,1,1,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
- renderWorld(0,cave,clock,x,y)
- renderWorld(2,trench<1?collection:0,clock,x,y)
- renderWorld(3,trench,clock,x,y)
+ const dive=scrollPos/h
+ const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
+ document.body.classList.toggle('coverPage',p<.39)
+ renderWorld(0,1,clock,x,y,dive,windowY)
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
  motes.style.opacity=fade*(.21-.12*depth)
- const world=1-ease((scrollPos/h-.08)/.72)
- const fanSize=(1-weight)*fade*.62*min(w*.225,h*.285)*(1-ease((depth-.74)/.26))
- if(reefReady&&!mobile&&depth<.998&&weight<1){
-  draw(fanA,w*(.043-x*.024),h*(1.07+.022*y+.028*depth),fanSize,.28+.13*x,.07,.08+.026*sin(clock*.53),0,clock,depth)
-  draw(fanB,w*(.967-x*.038),h*(1.065+.028*y),fanSize*.8,-.42+.15*x,.06,-.19+.034*sin(clock*.41),0,clock*.83+7,depth)
- }
-
-
-
-
-
-
+ const world=dive<2.1?1:0
  if(world>.001&&introTime>1.86){
   gl.clear(gl.DEPTH_BUFFER_BIT)
   const fauna=min(w,h)
@@ -1065,40 +1049,41 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    const u=(age*(.036+.006*bank+.001*sin(j*41)))%1
    const fx=(sign===1?-.08+1.16*u:1.08-1.16*u)+x*.044*z+.018*sin(age*.69+j)
    if(fx<-.06||fx>1.06)continue
-   const fy=[.29,.72,.60][bank]+.034*sin(j*17)+.035*sin(age*.65+bank)+.052*y*z-.16*p
+   const fy=[.29,.72,.60][bank]+.034*sin(j*17)+.035*sin(age*.65+bank)+.052*y*z-.61*dive
    draw(fish,w*fx,h*fy,fauna*.021*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
   }
   for(let j=0;j<1;j++){
    const age=introTime-3.32-j*1.32
    if(age<0)continue
    const u=(age/(17+j*3))%1;if(u<.027||u>.973)continue
-   draw(calf,w*(-.22+1.44*u+.034*x),h*(.77-.24*u+.056*sin(u*TAU+j)+y*.035-.085*p+j*.063),min(w*.045,h*.061)*world*(1-.24*j),-.34+.15*x,.2+.12*sin(age),.17-.13*cos(u*TAU+j),0,clock*.85+j,depth)
+   draw(calf,w*(-.22+1.44*u+.034*x),h*(.77-.24*u+.056*sin(u*TAU+j)+y*.035-.61*dive+j*.063),min(w*.045,h*.061)*world*(1-.24*j),-.34+.15*x,.2+.12*sin(age),.17-.13*cos(u*TAU+j),0,clock*.85+j,depth)
   }
   if(introTime>1.86){
    const q=((introTime-1.86)/29+.225)%1,arc=sin(PI*q)
    const radius=min(w*(mobile?.206:.158),h*(mobile?.135:.22))
    const wx=w+radius*3.55-q*(w+radius*7.1)
    const wy=h*(mobile?.405-.083*arc+.023*sin(q*TAU)+.09*p:.425-.18*arc+.038*sin(q*TAU)+.04*y)
-   draw(whale,wx,wy,radius*world*.68*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
+   draw(whale,wx,wy-h*dive*.68,radius*world*.68*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
  }
 
  // The calf follows the pointer independently of camera parallax.
- const trail=pointerSeen&&abs(mouseX)>.44&&mouseCapable&&!paused&&introTime>2.4&&world>.2
- follow=approach(follow,trail?1:0,5)
- if(follow>.015){
-  const dx=mouseX-fishX
-  if(abs(dx)>.026)direction=dx<0?-1:1
-  fishYaw=approach(fishYaw,direction<0?PI-.25:.25,5.7)
-  fishX=approach(fishX,mouseX,6.2)
-  fishY=approach(fishY,mouseY,5.3)
-  calfTurn=approach(calfTurn,max(-.69,min(.69,(fishY-mouseY)*2.2))*direction,6)
-  draw(calf,w*(.5+.5*fishX)-28*cos(fishYaw),h*(.5+.5*fishY)+21+4*sin(clock*1.8),min(16,w*.014)*follow,fishYaw,.13,calfTurn+.06*sin(clock*1.7),0,clock*1.42)
+ const trail=pointerSeen&&mouseCapable&&!paused&&introTime>2.4
+ if(trail){
+   const dx=mouseX-fishX
+   if(abs(dx)>.026)direction=dx<0?-1:1
+   fishYaw=direction<0?PI-.21:.21
+   fishX=approach(fishX,mouseX,6.2)
+   fishY=approach(fishY,mouseY,5.3)
+   calfTurn=approach(calfTurn,max(-.44,min(.44,(fishY-mouseY)*1.6))*direction,6)
  }
- renderWorld(1,cave,clock,x,y)
- if(collection>.01&&trench<1){
+ const pointerCalf=()=>draw(calf,w*(.5+.5*fishX)-28*direction,h*(.5+.5*fishY)+21+4*sin(clock*1.8),min(16,w*.014),fishYaw,.13,calfTurn+.045*sin(clock*1.7),0,clock*1.42)
+ const nearRim=dive<.95&&(abs(fishX)>.68||abs(fishY)>.62)
+ if(trail&&nearRim)pointerCalf()
+ if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
+ if(abs(windowY)<1.5){
    const drift=clock*.24
-   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13)*collection*(1-trench),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
+   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316-windowY+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
  }
  function slotSize(r){return min(r.width*.31,r.height*.36)}
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
@@ -1197,9 +1182,8 @@ if(!localModels&&f.top<h&&f.bottom>0){
  const stage=$('#spinPiece').getBoundingClientRect()
  draw(hoodie,stage.left+stage.width*.5,stage.top+stage.height*(.47+bob),min(w*.325,stage.height*.353),PI+angles[4]+TAU*ease((h-f.top)/(h+f.height))+turn+x*.62,y*.19,.025,chosen,clock)
 }
-
-
-}
+ if(trail&&!nearRim)pointerCalf()
+ }
  if(!paused&&!document.hidden&&(!dialog.open||!tab))invalidate()
 }
 select(0)
