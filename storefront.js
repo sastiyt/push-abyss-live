@@ -463,6 +463,46 @@ function makeWorld(gl,main){
    float v=wave(p)+.58*wave(p.yx*1.7+2.5);
    return pow(max(0.,1.-abs(v)*.65),4.);
  }
+
+ float hashPlanet(vec3 p){
+   p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+ }
+ float terrain(vec3 v){
+   vec3 a=floor(v),f=fract(v);f=f*f*(3.-2.*f);
+   vec3 e=vec3(1.,0.,0.);
+   return mix(mix(mix(hashPlanet(a),hashPlanet(a+e.xyy),f.x),mix(hashPlanet(a+e.yxy),hashPlanet(a+e.xxy),f.x),f.y),
+     mix(mix(hashPlanet(a+e.yyx),hashPlanet(a+e.xyx),f.x),mix(hashPlanet(a+e.yxx),hashPlanet(a+1.),f.x),f.y),f.z);
+ }
+ vec3 orbit(vec3 bg,vec2 p){
+   float r=length(p);
+   if(r>2.6)return bg;
+   float angle=.36+.036*eye.x+.028*sin(sec*.31);
+   vec2 q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+   float tilt=.205+.031*eye.y+.025*sin(sec*.27);
+   float rr=length(vec2(q.x,q.y/tilt));
+   float side=clamp(.53-.45*p.x-.32*p.y,.04,1.);
+   vec3 rose=vec3(1.,.33,.25);
+   vec3 c=bg+rose*side*(.39*exp(-12.*abs(r-1.))+.12*exp(-3.*abs(r-1.)));
+   if(r<1.015){
+     vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-r*r)));
+     float a=sec*.17+.38*eye.x;
+     vec3 v=n;v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
+     float t=.52*terrain(v*4.)+.26*terrain(v*11.)+.15*terrain(v*28.)+.07*terrain(v*76.);
+     float light=max(0.,dot(n,normalize(vec3(-.92,.32,-.27))));
+     vec3 soil=mix(vec3(.046,.021,.059),vec3(.89,.22,.116),smoothstep(.28,.76,t));
+     vec3 body=vec3(.006,.014,.038)+soil*(.052+1.6*light)+rose*pow(light,3.)*.63;
+     body+=vec3(.95,.29,.19)*smoothstep(.62,.74,t)*(.12+.43*light);
+     body+=vec3(1.,.59,.43)*pow(1.-n.z,3.)*side;
+     c=mix(c,body,1.-smoothstep(.985,1.01,r));
+   }
+   if(rr>1.15&&rr<2.22&&(q.y>0.||r>1.)){
+     float bands=.49+.19*sin(rr*88.)+.12*sin(rr*173.)+.12*cos(rr*32.);
+     float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.55+rr*9.);
+     float mask=smoothstep(1.15,1.5,rr)*(1.-smoothstep(1.78,2.22,rr))*smoothstep(.01,.045,abs(rr-1.69));
+     c+=vec3(.94,.48,.42)*mask*bands*dust*(.52+.47*side);
+   }
+   return c;
+ }
  float beams(vec2 p,float source){
    float a=(p.x-source+.035*eye.x)/(p.y+.38);
    float v=wave(vec2(a*28.,a*53.+p.y*.43))*.21+.54;
@@ -481,7 +521,7 @@ function makeWorld(gl,main){
      vec3 coral=texture2D(reefTex,clamp(p,.01,.999)).rgb;
      float detail=smoothstep(.04,.24,coral.g-coral.r);
      vec3 tint=mix(vec3(.33,.77,.86),vec3(.75,1.18,1.12),detail);
-     gl_FragColor=vec4(coral*tint*(.91+.09*wave(p*15.)+.19*glow),mask*.95);
+     gl_FragColor=vec4(coral*tint*(.91+.09*wave(p*15.)+.19*glow),mask*.95*alpha);
      return;
    }else if(mode==1.){
      vec3 stone=texture2D(plate,uv).rgb;
@@ -512,9 +552,16 @@ function makeWorld(gl,main){
      sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
      if(sky.y>0. && sky.y<.92 && sky.x>.32){
        float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.26,sky.y)*(1.-smoothstep(.60,.92,sky.y));
-       vec3 cosmos=texture2D(spaceMap,vec2(1.-abs(1.-sky.x),sky.y)).rgb;
+       vec3 cosmos=texture2D(spaceMap,vec2(.7-abs(.7-sky.x),sky.y)).rgb;
+       cosmos*=1.-smoothstep(.59,.70,sky.x)*.68;
        col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.98+.05*glow)*exp(-.83*orbitY*orbitY);
      }
+     float portrait=1.-smoothstep(.78,1.35,aspect);
+     float radius=mix(.144,.119,portrait)*min(1.,aspect);
+     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
+     vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
+     float visibility=exp(-2.55*orbitY*orbitY);
+     if(visibility>.002)col=mix(col,orbit(col,delta/radius),visibility);
      float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
      col+=vec3(.002,.069,.094)*plume*(.85+.12*wave(st*vec2(8.,3.)));
      // Slanting sunlight travels across the open water above the whale.
@@ -523,13 +570,16 @@ function makeWorld(gl,main){
      col+=pool*vec3(.083,.54,.72)*(sun+.28*exp(-st.y*4.-st.x*4.));
      vec2 ridge=vec2(.05+.90*st.x,.55+.44*st.y+.023*sin(travel*1.3)+.012*eye.y);
      float shore=smoothstep(.49,1.1,st.y+.35*abs(st.x-.5));
-     col=mix(col,texture2D(reefTex,ridge).rgb*.71+sea*.29,shore*.77);
+     col=mix(col,texture2D(reefTex,ridge).rgb*.71+sea*.29,shore*.77*(1.-smoothstep(.02,.84,travel)));
      float rim=abs(st.x-.5)*2.;
      float wallY=st.y+.56*travel;
      float wrap=1.-abs(mod(wallY,2.)-1.);
      vec2 wallUV=vec2(.5+(st.x-.5)*(.94+.048*sin(wallY*2.1)),wrap)+eye*.012;
      vec3 rock=texture2D(cliff,wallUV).rgb;
-     float wall=smoothstep(.58,.99,rim)*smoothstep(.30,1.21,wallY);
+     float wall=smoothstep(.64,.99,rim)*smoothstep(2.98,3.64,travel)*(1.-smoothstep(3.91,4.58,travel));
+     float dusk=smoothstep(3.98,5.14,travel);
+     col+=vec3(.039,.026,.107)*dusk*exp(-4.*st.y-2.*st.x);
+     col+=vec3(.0,.069,.087)*exp(-3.*abs(travel-1.33))*beams(st,.71);
      col=mix(col,rock*(1.08+.09*wave(wallUV*11.)+.15*glow)+sea*.18,wall);
    }
    col*=1.-.29*smoothstep(.34,.72,length(uv-.5));
@@ -1143,10 +1193,10 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      draw(fish,w*fx,h*fy,min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
    }
    if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
-   renderWorld(2,1,clock,x,y,dive,windowY)
-   for(let j=0;j<6;j++){
+   const reefWeight=1-ease(clamp(dive/.76));if(reefWeight>.001)renderWorld(2,reefWeight,clock,x,y,dive,windowY)
+   for(let j=0;j<6&&dive<.76;j++){
      const sign=j%2?1:-1,k=Math.floor(j/2),r=min(w,h)*[.133,.084,.058][k]
-     draw(j%2?fanA:fanB,w*(.5+sign*(.474-k*.052+.015*sin(dive*1.4+j))-.018*x),h*(1.025+.022*sin(dive*1.7+j)-.014*y),r,sign*.37,.17,sign*.33,0,clock+j,k*.44)
+     draw(j%2?fanA:fanB,w*(.5+sign*(.474-k*.052+.015*sin(dive*1.4+j))-.018*x),h*(1.025+.23*dive+.022*sin(dive*1.7+j)-.014*y),r,sign*.37,.17,sign*.33,0,clock+j,k*.44)
    }
  }
  function slotSize(r){return min(r.width*.31,r.height*.36)}
