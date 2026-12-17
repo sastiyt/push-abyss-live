@@ -481,7 +481,7 @@ function makeWorld(gl,main){
    float tilt=.205+.031*eye.y+.025*sin(sec*.27);
    float rr=length(vec2(q.x,q.y/tilt));
    float side=clamp(.53-.45*p.x-.32*p.y,.04,1.);
-   vec3 rose=vec3(1.,.33,.25);
+   vec3 rose=vec3(1.,.32,.39);
    vec3 c=bg+rose*side*(.39*exp(-12.*abs(r-1.))+.12*exp(-3.*abs(r-1.)));
    if(r<1.015){
      vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-r*r)));
@@ -489,17 +489,20 @@ function makeWorld(gl,main){
      vec3 v=n;v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
      float t=.52*terrain(v*4.)+.26*terrain(v*11.)+.15*terrain(v*28.)+.07*terrain(v*76.);
      float light=max(0.,dot(n,normalize(vec3(-.92,.32,-.27))));
-     vec3 soil=mix(vec3(.046,.021,.059),vec3(.89,.22,.116),smoothstep(.28,.76,t));
+     vec3 soil=mix(vec3(.046,.021,.059),vec3(.74,.18,.204),smoothstep(.28,.76,t));
      vec3 body=vec3(.006,.014,.038)+soil*(.052+1.6*light)+rose*pow(light,3.)*.63;
      body+=vec3(.95,.29,.19)*smoothstep(.62,.74,t)*(.12+.43*light);
-     body+=vec3(1.,.59,.43)*pow(1.-n.z,3.)*side;
+     body+=vec3(1.,.68,.63)*pow(1.-n.z,3.)*side;
      c=mix(c,body,1.-smoothstep(.985,1.01,r));
    }
    if(rr>1.15&&rr<2.22&&(q.y>0.||r>1.)){
-     float bands=.49+.19*sin(rr*88.)+.12*sin(rr*173.)+.12*cos(rr*32.);
+     float phase=atan(q.y/tilt,q.x);
+     float lane=rr+.011*sin(phase*3.-sec*.56)+.005*cos(phase*6.+sec*.37);
+     float bands=.36+.15*sin(lane*61.)+.10*sin(lane*113.)+.11*cos(lane*25.);
+     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.94),9.);
      float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.55+rr*9.);
      float mask=smoothstep(1.15,1.5,rr)*(1.-smoothstep(1.78,2.22,rr))*smoothstep(.01,.045,abs(rr-1.69));
-     c+=vec3(.94,.48,.42)*mask*bands*dust*(.52+.47*side);
+     c+=vec3(.96,.37,.42)*mask*bands*dust*(.52+.47*side);
    }
    return c;
  }
@@ -561,7 +564,22 @@ function makeWorld(gl,main){
      vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
      vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
      float visibility=exp(-2.55*orbitY*orbitY);
-     if(visibility>.002)col=mix(col,orbit(col,delta/radius),visibility);
+     if(visibility>.002){
+       float east=smoothstep(.39,.81,st.x)*visibility;
+       vec2 drift=vec2(.006*sin(sec*.22),.01*cos(sec*.25))+.009*eye;
+       vec2 field=vec2(.52+.465*st.x,.518+.459*st.y)+drift;
+       field.y+=.013*wave(st*vec2(6.,4.))+.028*orbitY;
+       vec3 cloud=texture2D(spaceMap,clamp(field,vec2(.51,.52),vec2(.998))).rgb;
+       float heat=exp(-dot(delta,delta)*9.);
+       col*=1.-east*vec3(.12,.66,.52);
+       col+=east*(vec3(.085,.014,.036)*heat+vec3(.027,.004,.013)
+             +max(vec3(0.),cloud-vec3(.012,.020,.034))*vec3(.91,.65,.76));
+       vec2 star=st*vec2(aspect,1.)*102.+eye*.42+vec2(.0,orbitY*8.);
+       float seed=hashPlanet(vec3(floor(star),.3));
+       vec2 point=fract(star)-.5;
+       col+=east*vec3(1.,.71,.68)*smoothstep(.90,1.,seed)*exp(-dot(point,point)*65.)*(.54+.28*sin(sec*1.2+seed*302.));
+       col=mix(col,orbit(col,delta/radius),visibility);
+     }
      float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
      col+=vec3(.002,.069,.094)*plume*(.85+.12*wave(st*vec2(8.,3.)));
      // Slanting sunlight travels across the open water above the whale.
@@ -1117,11 +1135,12 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
  document.body.classList.toggle('coverPage',p<.39)
  renderWorld(0,1,clock,x,y,dive,windowY)
+ const waterOnly=u=>1-ease(clamp((u-.36)/.2))*ease(clamp((1.15-abs(windowY))/.6))
  pearls.forEach((el,i)=>{
    const a=(clock*(.048+.013*sin(i*71))+i*.618+.13*dive)%1
    const left=.5+(i%2?1:-1)*(.40+.048*sin(i*23)+.022*sin(clock*.88+i)-.055*a)+.024*x
    el.style.transform='translate3d('+left*100+'vw,'+(1.02-.97*a+.02*y)*100+'vh,0)'
-   el.style.opacity=fade*.55*sin(PI*a)
+   el.style.opacity=waterOnly(left)*fade*.55*sin(PI*a)
  })
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
  motes.style.opacity=fade*(.21-.12*depth)
@@ -1178,7 +1197,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      const px=1.24-1.48*u+.014*x
      const py=.59-.69*windowY+.093*sin(4.4*px+flow*.42)+.022*lane+.026*sin(phase)+.017*y
      if(py<-.04||py>1.04||px<-.04||px>1.04)continue
-     draw(fish,w*px,h*py,min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
+     draw(fish,w*px,h*py,waterOnly(px)*min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
    }
    const swim=(clock*.017+.408)%1
    const route=.735-1.17*swim-.092*sin(TAU*swim)
@@ -1190,7 +1209,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      const group=j%4,u=(clock*(.032+.005*group)+.028*Math.floor(j/4)+.014*sin(j*3.97)+group*.28+.015*sin(j*33))%1
      const dir=group%2?1:-1,fx=.5+dir*(u-.5)*1.22+.024*x
      const fy=.47+.32*sin(group*2.4+.52*dive)+.057*sin(u*8+clock*.46)+.038*cos(j*7.41)+.012*sin(clock*.65+j)+.028*y
-     draw(fish,w*fx,h*fy,min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
+     draw(fish,w*fx,h*fy,waterOnly(fx)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
    }
    if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
    const reefWeight=1-ease(clamp(dive/.76));if(reefWeight>.001)renderWorld(2,reefWeight,clock,x,y,dive,windowY)
