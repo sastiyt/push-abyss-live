@@ -468,8 +468,8 @@ function makeWorld(gl,main){
    vec3 col;
    if(mode==1.){
      vec3 stone=texture2D(plate,uv).rgb;
-     float sparkle=light(uv*vec2(62.,33.)+relief*1.4+eye*.42);
-     col=mix(stone,vec3(dot(stone,vec3(.24,.65,.11))),.24)*(.56+.19*relief+.16*glow+.17*sparkle+.036*wave(uv*18.))/(1.+stone*.48);
+     float sparkle=.38+.14*wave(uv*vec2(15.,10.)+eye*.3);
+     col=mix(stone,vec3(dot(stone,vec3(.24,.65,.11))),.24)*(.49+.18*relief+.12*glow+.13*sparkle)/(1.+stone*.48);
    }else{
      // A single water column. Each feature occupies a position along the dive.
      st=(uv-.5)*.96+.5+eye*.009;
@@ -482,24 +482,24 @@ function makeWorld(gl,main){
      sea+=vec3(.012,.215,.346)*exp(-dot(shaft,shaft)*6.);
      col=sea;
      if(y<.18)col=mix(texture2D(plate,vec2(q.x,min(q.y+.48*travel,.172))).rgb*.79,sea,smoothstep(.068,.17,y));
-     // Pass over the illuminated shelf into the canyon.
-     float shelf=(st.y-.50)/(1.+travel*2.2)+.50;
-     if(shelf>.60){
-       vec2 bed=vec2((st.x-.5)*32.,7.)/(shelf-.40);
-       vec3 sand=texture2D(plate,vec2(q.x,shelf+q.y-st.y)).rgb;
-       sand*=.56+.08*wave(bed*.34)+.20*glow;
-       sand+=vec3(.04,.18,.22)*light(bed+eye*.54);
-       col=mix(col,sand,smoothstep(.60,.92,shelf));
-     }
-     // The orbital window travels through the water with the collection.
-     vec2 sky=vec2(.85+(st.x-.85)*aspect*.5,st.y+orbitY);
-     if(aspect<1.6)sky=vec2(.85+(st.x-.79)*.92,.32+(st.y+orbitY-.32)*1.84/aspect);
-     sky+=eye*.006+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
-     if(sky.y>0. && sky.y<.94 && sky.x>.31){
-       float edge=smoothstep(.31,.56,sky.x)*smoothstep(.0,.145,sky.y)*(1.-smoothstep(.62,.94,sky.y));
+     // Light scattered through the opening, without a projected floor pattern.
+     float inlet=exp(-3.1*travel-6.*(1.-st.y));
+     col+=vec3(.001,.103,.13)*inlet*(.88+.065*wave(st*vec2(12.,22.)));
+     // A broad diagonal current carries the star field. Only radiance, never
+     // the rectangular black backing of the orbital texture, enters the water.
+     float stream=st.y+.69*orbitY+.20*(st.x-.68)+.028*wave(vec2(st.x*5.,y*2.));
+     float basin=exp(-3.5*(stream-.49)*(stream-.49));
+     col*=1.-.78*basin*smoothstep(.22,.97,st.x);
+     float scale=max(.94,aspect*.5);
+     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+.74*orbitY)*2.*scale/aspect);
+     sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
+     if(sky.y>0. && sky.y<.92 && sky.x>.32){
+       float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.14,sky.y)*(1.-smoothstep(.60,.92,sky.y));
        vec3 cosmos=texture2D(spaceMap,vec2(1.-abs(1.-sky.x),sky.y)).rgb;
-       col=mix(col,cosmos*(.83+.06*glow)+sea*.09,edge);
+       col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.81+.05*glow);
      }
+     float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
+     col+=vec3(.002,.069,.094)*plume*(.85+.12*wave(st*vec2(8.,3.)));
      float rim=abs(st.x-.5)*2.;
      float wallY=st.y+.56*travel;
      float wrap=1.-abs(mod(wallY,2.)-1.);
@@ -1081,9 +1081,19 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const nearRim=dive<.95&&(abs(fishX)>.68||abs(fishY)>.62)
  if(trail&&nearRim)pointerCalf()
  if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
+ // Keep the school in the same current when the scroll direction reverses.
  if(abs(windowY)<1.5){
+   const flow=clock*.48
+   for(let i=0;i<(mobile?7:14);i++){
+     const lane=i%3,phase=flow+i*2.39
+     const u=(clock*.045+.031*i+.018*sin(i*7.1)+.25)%1
+     const px=1.24-1.48*u+.014*x
+     const py=.59-.69*windowY+.093*sin(4.4*px+flow*.42)+.022*lane+.026*sin(phase)+.017*y
+     if(py<-.04||py>1.04||px<-.04||px>1.04)continue
+     draw(fish,w*px,h*py,min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
+   }
    const drift=clock*.24
-   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316-windowY+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
+   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316-.78*windowY+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
  }
  function slotSize(r){return min(r.width*.31,r.height*.36)}
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
