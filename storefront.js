@@ -35,6 +35,22 @@ for(const mesh of [cloth,labelMesh]){
  }
 }
 
+const turtle=model()
+function oval(x,y,z,a,b,c,id){
+ surface(turtle,32,20,(u,v)=>[x+a*cos(TAU*u)*sin(PI*v),y+b*cos(PI*v),z+c*sin(TAU*u)*sin(PI*v)],id)
+}
+oval(0,0,0,.81,.32,.58,11)
+oval(.78,.017,0,.42,.14,.16,13)
+oval(1.07,.09,0,.27,.19,.204,13)
+for(let side of [-1,1]){
+ oval(1.16,.15,side*.173,.041,.043,.033,14)
+ for(let front of [true,false]){
+ surface(turtle,24,14,(u,v)=>{
+ const span=sin(PI*(.06+.94*u))**.69
+ return [(front?.42+.17*sin(PI*u)-.52*u*u:-.48-.56*u)+span*(front?.19:.12)*cos(TAU*v),-.065-.16*u+span*.063*sin(TAU*v),side*(front?.31+1.02*u:.24+.42*u)]
+ },12)
+ }
+}
 const fish=model()
 surface(fish,14,8,(u,v)=>[u*1.7-.7,.31*sin(PI*u)*cos(TAU*v),.17*sin(PI*u)*sin(TAU*v)],9)
 surface(fish,4,3,(u,v)=>[-.55-.55*u,(v-.5)*(.06+.58*u),.02*u],9)
@@ -101,7 +117,13 @@ void main(){
  vec3 a=p;surfacePos=vec3(0.);
  if(mat>5.5&&mat<6.5)a.y+=.021*sin(time*1.35+p.x*4.1+p.z*2.)+.012*cos(p.z*6.-time);
 
- if(mat>9.5){
+ if(mat>10.5){
+ if(mat>11.5&&mat<12.5){
+ float stroke=sin(time*1.55-abs(p.z)*1.2);
+ a.y+=stroke*.49*smoothstep(.34,1.35,abs(p.z));
+ a.x+=.17*cos(time*1.55)*smoothstep(.35,1.35,abs(p.z));
+ }
+ }else if(mat>9.5){
   a.x+=(.045*sin(time*.72+p.y*2.7+p.z*4.)+.018*sin(time*1.6+p.x*6.))*p.y*p.y;
   a.z+=.09*p.y*sin(time*.61+p.x*3.);
  }else if(mat>8.5){a.z+=.28*sin(time*6.+p.x*2.)*smoothstep(.05,1.1,-p.x);}
@@ -274,6 +296,21 @@ void main(){
  sea=sea*.79+vec3(.29,.72,1.)*halo.w*exp(-.78*dot(dist,dist));
  gl_FragColor=vec4((sea+grainDither*.006)*style,1.);return;}
 
+ if(kind>10.5){
+ vec3 nn=normalize(normal);if(nn.z<0.)nn=-nn;
+ vec2 q=kind<11.5?pos.xz*4.4:vec2(pos.x+pos.y*.35,pos.z+pos.y)*18.;
+ vec2 cell=vec2(1.,1.732);
+ vec2 a1=mod(q,cell)-cell*.5,b1=mod(q+cell*.5,cell)-cell*.5;
+ vec2 f=abs(dot(a1,a1)<dot(b1,b1)?a1:b1);
+ float edge=max(f.x,dot(f,vec2(.5,.866)));
+ float line=smoothstep(.41,.49,edge);
+ float grain=.5+.5*sin(44.*edge+sin(q.x*12.)+cos(9.*q.y));
+ vec3 skin=mix(vec3(.045,.175,.15),vec3(.54,.63,.39),.13*grain+.68*line);
+ if(kind<11.5)skin=mix(vec3(.68,.76,.56),skin,smoothstep(-.052,.01,pos.y));
+ if(kind>13.5)skin=vec3(.007,.029,.042);
+ float light=max(0.,dot(nn,normalize(vec3(.27,.89,.42))));
+ gl_FragColor=vec4(skin*(.37+light)*vec3(.68,.97,1.12)+vec3(.013,.11,.17)+vec3(.25,.69,.85)*pow(1.-nn.z,3.)*.6,1.);return;
+ }
  if(kind>9.5){
  float glow=.17+.5*max(0.,normalize(normal).y)+.32*tex.y;
  gl_FragColor=vec4(mix(vec3(.004,.045,.076),mix(vec3(.96,.36,.21),vec3(.12,.78,.77),smoothstep(.1,.72,layer)),glow*.83+.17*smoothstep(.38,1.2,pos.y)*(.7+.3*sin(time*.88+pos.x*7.)))*(1.-.59*layer),1.);return;}
@@ -563,7 +600,7 @@ function makeWorld(gl,main){
      float radius=mix(.144,.119,portrait)*min(1.,aspect);
      vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait);
      vec2 delta=(st-center+vec2(.0,.065*orbitY))*vec2(aspect,1.);
-     float visibility=exp(-2.55*orbitY*orbitY)*(1.-smoothstep(.42,.94,orbitY));
+     float visibility=smoothstep(-.16,-.01,orbitY)*exp(-2.55*orbitY*orbitY)*(1.-smoothstep(.42,.94,orbitY));
      if(visibility>.002){
        float east=smoothstep(.39,.81,st.x)*visibility;
        // Keep the distant sky fixed. Sample at the image's native proportions.
@@ -689,7 +726,7 @@ function setup(){
  const uniforms=Object.fromEntries(['halo','viewportSize','box','pose','time','tint','style','layer'].map(k=>[k,loc(k)]))
  gl.uniform1i(loc('frontTex'),0);gl.uniform1i(loc('backTex'),1)
  const attrs=['p','n','uv','mat'].map(k=>gl.getAttribLocation(program,k))
- for(let mesh of [hoodie,whale,calf,swatch,cloth,labelMesh,ocean,fish,fanA,fanB]){
+ for(let mesh of [hoodie,whale,calf,swatch,cloth,labelMesh,ocean,fish,turtle,fanA,fanB]){
  mesh.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.v),gl.STATIC_DRAW)
  mesh.indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(mesh.i),gl.STATIC_DRAW)}
  let textures=[27,10,1,2,99].map(id=>{
@@ -767,7 +804,7 @@ function describe(){
 function printMenu(){
  layer=-1
  layers=chosen?[specs[0],['Black knit','#262838',specs[1][2]],['Ice blue ink','#a3deff','The light blue pass shapes the planet.'],['White ink','#fff','White details outline the astronaut and lettering.'],['Orbit pink','#fa6294','The pink pass traces the ring around the planet.']]:specs.filter((_,i)=>i!==3)
- $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button style="--sample:'+c+'" title="'+info+'" data-layer="'+j+'"><i aria-hidden=true></i><b>0'+(layers.length-j)+'</b>'+title+'</button>').join('')
+ $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button style="--sample:'+c+'" aria-description="'+info+'" data-layer="'+j+'"><i aria-hidden=true></i><b>0'+(layers.length-j)+'</b>'+title+'</button>').join('')
  describe()
 }
 $('#allLayers').onclick=()=>{layer=-1;describe()}
@@ -1099,6 +1136,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  }
  moveRail('--exitRail',leave)
  moveRail('--enterRail',enter)
+ const reveal=paused?1:ease(clamp((landing-.57)/.35))
  const flying=localModels&&!paused&&landing<1
  const compact=mobile||w<=800
  const first=ease((p-.045)/.60),second=ease((p-.30)/.595)
@@ -1119,7 +1157,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const heroBox=surfaces[0].el.getBoundingClientRect()
  for(const [j,surface] of surfaces.entries()){
    const hide=!localModels||(j===0&&!paused)||(flying&&j===design+1)
-   if(surface.node.hidden!==hide)surface.node.hidden=hide
+   if(localModels&&j>0)surface.node.style.opacity=j===design+1?'1':String(reveal);if(surface.node.hidden!==hide)surface.node.hidden=hide
  }
  if(localModels){
    const boxes=surfaces.map(o=>o.el.getBoundingClientRect())
@@ -1149,12 +1187,12 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const base=compact?min(w*.533,h*.2665):min(w*.255,h*(.355+.039*b))
  const path=compact?.5-.025*a+.035*b:.5+.157*b
  const startX=w*(path+x*.006)
- const startY=h*((compact?.55:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
- const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
+ const startY=h*((compact?.515:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
+ const cx=mix(startX,target.left+target.width/2,ease(clamp(landing/.65)))
  const cy=mix(startY,center,dock)-h*.046*bank
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
- const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.478:h*.39,compact?h*.2665:min(startY,h-startY)*.83)
- const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
+ const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.412:h*.39,compact?h*.222:min(startY,h-startY)*.83)
+ const size=mix(heroSize,localModels?fit(target):slotSize(target),ease(clamp(landing/.72)))
  const dive=scrollPos/h
  const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
  document.body.classList.toggle('coverPage',p<.39)
@@ -1235,7 +1273,11 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      const fy=.47+.32*sin(group*2.4+.52*dive)+.057*sin(u*8+clock*.46)+.038*cos(j*7.41)+.012*sin(clock*.65+j)+.028*y
      draw(fish,w*fx,h*fy,waterOnly(fx)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
    }
-   if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
+   if(p>.025&&p<.84){
+ const glide=(p-.39)*2.6
+ draw(turtle,w*((compact?.25:.205)+.058*sin(clock*.29)+.11*glide+.012*x),h*((compact?.191:.46)-glide+.024*sin(clock*.87)),min(w,h)*(compact?.082:.092),-.3+.12*sin(clock*.41),.72+.09*sin(clock*.75),.22+.07*sin(clock*.92),0,clock,.32)
+ }
+ if(dive<1.25)renderWorld(1,1,clock,x,y,dive,windowY)
    const reefWeight=1-ease(clamp(dive/.76));if(reefWeight>.001)renderWorld(2,reefWeight,clock,x,y,dive,windowY)
    for(let j=0;j<6&&dive<.76;j++){
      const sign=j%2?1:-1,k=Math.floor(j/2),r=min(w,h)*[.133,.084,.058][k]
@@ -1258,7 +1300,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
- draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob),slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
+ draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob)+(1-reveal)*h*.62,slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
 
 

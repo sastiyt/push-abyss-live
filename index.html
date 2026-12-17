@@ -724,7 +724,27 @@ body.flat #diveFade{display:none}
  body #collection .card .row{gap:3vw}
  body #collection .card button{font-size:10px}
 }
-</style><style>body header{background:none!important;box-shadow:none!important;backdrop-filter:none!important}body header::before{content:none!important}</style></head><body>
+</style><style>body header{background:none!important;box-shadow:none!important;backdrop-filter:none!important}body header::before{content:none!important}</style><style>
+body #hero .tag h1{font-size:3.85vw!important}
+body #hero .tag .edition{font-size:clamp(10px,.7vw,15px)!important}
+body #hero .tag .shopLink{font-size:clamp(14px,1vw,22px)!important}
+body #collection .card h3{font-size:clamp(17px,1.8vw,36px)!important;letter-spacing:.055em!important;font-weight:650!important;text-transform:uppercase}
+body #collection .card .row{gap:12px!important;margin-top:1.25vh!important;justify-content:center}
+body #collection .card .row button{border:1px solid #bcdef461!important;border-radius:99px!important;background:#03152666!important;padding:0 1.35em!important;height:clamp(36px,4.5vh,46px)!important;font:600 clamp(10px,.71vw,14px)/1 Arial,sans-serif!important;letter-spacing:.065em;transition:color .25s,background .25s,border-color .25s}
+body #collection .card .row button:is(:hover,:focus-visible){color:#031726!important;background:#c1efff!important;border-color:#c1efff!important}
+body #technology #layers button[data-layer]{background:transparent!important;box-shadow:none!important;transition:color .28s,text-shadow .28s;-webkit-tap-highlight-color:transparent}
+body #technology #layers button[data-layer]:before{transform-origin:left;transform:scaleX(.88);transition:transform .32s,filter .32s}
+body #technology #layers button[data-layer]:is(:hover,:focus-visible,[aria-pressed=true],:active){background:transparent!important;color:#89efff!important;text-shadow:0 0 14px #1fccff82}
+body #technology #layers button[data-layer]:is(:hover,:focus-visible,[aria-pressed=true]):before{transform:scaleX(1);filter:drop-shadow(0 0 4px #28ceff)}
+@media(max-width:800px) and (orientation:portrait){
+body #hero .tag h1{font-size:6.1vw!important;display:flex!important;width:100%!important;justify-content:space-between}
+body #hero .tag .edition,body #hero .tag .shopLink{font-size:clamp(9px,2.45vw,13px)!important}
+body #collection .card h3{font-size:clamp(15px,2.05svh,23px)!important}
+body #collection .card .row{margin-top:.6svh!important;gap:9px!important}
+body #collection .card .row button{height:clamp(32px,4.6svh,44px)!important;font-size:clamp(10px,1.33svh,13px)!important}
+}
+@media(max-height:500px){body #collection .card .row button{height:31px!important}}
+</style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
 <div id="diveFade" aria-hidden="true"></div><div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
 <main><section id=journey><div class=sticky>
@@ -766,4 +786,4 @@ body.flat #diveFade{display:none}
 <details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
 <details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
 </div><button id=other>Next design →</button></div></dialog>
-<script src="storefront.js?v=glide-25"></script></body></html>
+<script src="storefront.js?v=tide-26"></script></body></html>
