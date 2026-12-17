@@ -518,7 +518,7 @@ function makeWorld(gl,main){
    float tilt=.205+.031*eye.y+.025*sin(sec*.27);
    float rr=length(vec2(q.x,q.y/tilt));
    float side=clamp(.53-.45*p.x-.32*p.y,.04,1.);
-   vec3 rose=vec3(1.,.32,.39);
+   vec3 rose=vec3(1.,.33,.25);
    vec3 c=bg+rose*side*(.39*exp(-12.*abs(r-1.))+.12*exp(-3.*abs(r-1.)));
    if(r<1.015){
      vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-r*r)));
@@ -526,20 +526,17 @@ function makeWorld(gl,main){
      vec3 v=n;v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
      float t=.52*terrain(v*4.)+.26*terrain(v*11.)+.15*terrain(v*28.)+.07*terrain(v*76.);
      float light=max(0.,dot(n,normalize(vec3(-.92,.32,-.27))));
-     vec3 soil=mix(vec3(.046,.021,.059),vec3(.74,.18,.204),smoothstep(.28,.76,t));
+     vec3 soil=mix(vec3(.046,.021,.059),vec3(.89,.22,.116),smoothstep(.28,.76,t));
      vec3 body=vec3(.006,.014,.038)+soil*(.052+1.6*light)+rose*pow(light,3.)*.63;
      body+=vec3(.95,.29,.19)*smoothstep(.62,.74,t)*(.12+.43*light);
-     body+=vec3(1.,.68,.63)*pow(1.-n.z,3.)*side;
+     body+=vec3(1.,.59,.43)*pow(1.-n.z,3.)*side;
      c=mix(c,body,1.-smoothstep(.985,1.01,r));
    }
    if(rr>1.15&&rr<2.22&&(q.y>0.||r>1.)){
-     float phase=atan(q.y/tilt,q.x);
-     float lane=rr+.011*sin(phase*3.-sec*.56)+.005*cos(phase*6.+sec*.37);
-     float bands=.36+.15*sin(lane*61.)+.10*sin(lane*113.)+.11*cos(lane*25.);
-     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.94),9.);
+     float bands=.49+.19*sin(rr*88.)+.12*sin(rr*173.)+.12*cos(rr*32.);
      float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.55+rr*9.);
      float mask=smoothstep(1.15,1.5,rr)*(1.-smoothstep(1.78,2.22,rr))*smoothstep(.01,.045,abs(rr-1.69));
-     c+=vec3(.96,.37,.42)*mask*bands*dust*(.52+.47*side);
+     c+=vec3(.94,.48,.42)*mask*bands*dust*(.52+.47*side);
    }
    return c;
  }
@@ -554,26 +551,59 @@ function makeWorld(gl,main){
    float glow=exp(-dot(cursor,cursor)*10.);
    vec3 col;
    if(mode==4.){
-
-     vec2 a=(uv-.5)*.98+.5+eye*.004;
-     float side=1.-smoothstep(.31,.52,a.x);
-     vec2 sky=a+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
-     float orbit=1.-smoothstep(.18,.32,length((a-vec2(.85,.32))*vec2(1.1,1.)));
-     sky+=orbit*(eye*.004+vec2(.001,.003)*sin(sec*.43));
-     sky+=side*.0018*vec2(wave(a*40.),wave(a*56.));
-     col=texture2D(spaceMap,sky).rgb;
-     if(aspect<1.6){
-       vec2 body=vec2(.853+(sky.x-.804)*.93,.317+(sky.y-.31)*1.86/aspect);
-       vec3 space=texture2D(spaceMap,vec2(.54+.4*sky.x,.58+.42*sky.y)).rgb;
-       float mask=smoothstep(.35,.58,sky.x)*(1.-smoothstep(.49,.72,sky.y));
-       float disk=smoothstep(.01,.15,body.y)*(1.-smoothstep(.52,.67,body.y))*smoothstep(.48,.66,body.x);
-       col=mix(col,mix(space*.7,texture2D(spaceMap,body).rgb,disk),mask);
+// A single water column. Each feature occupies a position along the dive.
+     st=(uv-.5)*.96+.5+eye*.009;
+     float y=st.y+.48*travel;
+     vec2 q=st+vec2(wave(st*vec2(27.,68.)),wave(st*vec2(51.,106.)))*vec2(.002,.003)+cursor*glow*.018;
+     float rays=beams(vec2(st.x,y*.57+.035),.50)+.33*beams(vec2(st.x,y*.7),.39);
+     vec3 sea=mix(vec3(.002,.036,.078),vec3(.006,.32,.47),exp(-y*1.63)*(.99-.78*abs(st.x-.5)));
+     sea+=vec3(.045,.37,.48)*rays+vec3(.0,.041,.057)*glow;
+     vec2 shaft=vec2(st.x-.72,(y-1.13)*.65);
+     sea+=vec3(.012,.215,.346)*exp(-dot(shaft,shaft)*6.);
+     col=sea;
+     if(y<.18)col=mix(texture2D(plate,vec2(q.x,min(q.y+.48*travel,.172))).rgb*.79,sea,smoothstep(.068,.17,y));
+     // Light scattered through the opening, without a projected floor pattern.
+     float inlet=exp(-3.1*travel-6.*(1.-st.y));
+     col+=vec3(.001,.103,.13)*inlet*(.88+.065*wave(st*vec2(12.,22.)));
+     // A broad diagonal current carries the star field. Only radiance, never
+     // the rectangular black backing of the orbital texture, enters the water.
+     float stream=st.y+.32*orbitY+.20*(st.x-.68)+.028*wave(vec2(st.x*5.,y*2.));
+     float basin=exp(-1.7*(stream-.49)*(stream-.49));
+     col*=1.-.78*basin*smoothstep(.22,.97,st.x);
+     float scale=max(.94,aspect*.5);
+     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .26*orbitY)*2.*scale/aspect);
+     sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
+     if(sky.y>0. && sky.y<.92 && sky.x>.32){
+       float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.26,sky.y)*(1.-smoothstep(.60,.92,sky.y));
+       vec3 cosmos=texture2D(spaceMap,vec2(.7-abs(.7-sky.x),sky.y)).rgb;
+       cosmos*=1.-smoothstep(.59,.70,sky.x)*.68;
+       col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.98+.05*glow)*exp(-.83*orbitY*orbitY);
      }
-     float pool=side*smoothstep(.10,.17,a.y)*(1.-smoothstep(.48,.62,a.y));
-     col=mix(col,vec3(.002,.079,.135)*exp(-a.y),pool);
-     col+=side*vec3(.03,.28,.39)*beams(a,.065);
-     col*=.72+.08*glow+.035*wave(a*12.);
-   }else if(mode==2.){
+     float portrait=1.-smoothstep(.78,1.35,aspect);
+     float radius=mix(.144,.119,portrait)*min(1.,aspect);
+     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
+     vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
+     float visibility=exp(-2.55*orbitY*orbitY);
+     if(visibility>.002)col=mix(col,orbit(col,delta/radius),visibility);
+     float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
+     col+=vec3(.002,.069,.094)*plume*(.85+.12*wave(st*vec2(8.,3.)));
+     // Slanting sunlight travels across the open water above the whale.
+     float pool=exp(-.92*orbitY*orbitY);
+     float sun=beams(vec2(st.x,st.y*.72),.105);
+     col+=pool*vec3(.083,.54,.72)*(sun+.28*exp(-st.y*4.-st.x*4.));
+     vec2 ridge=vec2(.05+.90*st.x,.55+.44*st.y+.023*sin(travel*1.3)+.012*eye.y);
+     float shore=smoothstep(.49,1.1,st.y+.35*abs(st.x-.5));
+     col=mix(col,texture2D(reefTex,ridge).rgb*.71+sea*.29,shore*.77*(1.-smoothstep(.02,.84,travel)));
+     float rim=abs(st.x-.5)*2.;
+     float wallY=st.y+.56*travel;
+     float wrap=1.-abs(mod(wallY,2.)-1.);
+     vec2 wallUV=vec2(.5+(st.x-.5)*(.94+.048*sin(wallY*2.1)),wrap)+eye*.012;
+     vec3 rock=texture2D(cliff,wallUV).rgb;
+     float wall=smoothstep(.64,.99,rim)*smoothstep(2.98,3.64,travel)*(1.-smoothstep(3.91,4.58,travel));
+     float dusk=smoothstep(3.98,5.14,travel);
+     col+=vec3(.039,.026,.107)*dusk*exp(-4.*st.y-2.*st.x);
+     col+=vec3(.0,.069,.087)*exp(-3.*abs(travel-1.33))*beams(st,.71);
+     col=mix(col,rock*(1.08+.09*wave(wallUV*11.)+.15*glow)+sea*.18,wall);}else if(mode==2.){
      vec2 p=.5+(uv-.5)*vec2(.935,.923)+eye*.024;
      p.y+=.033*sin(travel*2.3+p.x*4.)+.025*sin(travel*.86);
      float side=abs(p.x-.5)*2.;
@@ -1275,16 +1305,27 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(trail&&nearRim)pointerCalf()
  
  // Keep the school in the same current when the scroll direction reverses.
- if(collection>.01&&trench<1){
-   const drift=clock*.24
-   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13)*collection*(1-trench),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
- }// Reef residents remain in view past the collection.
+ if(oldScene>0){
+   const flow=clock*.48
+   for(let i=0;i<(mobile?7:14);i++){
+     const lane=i%3,phase=flow+i*2.39
+     const u=(clock*.045+.031*i+.018*sin(i*7.1)+.25)%1
+     const px=1.24-1.48*u+.014*x
+     const py=.59-.69*windowY+.093*sin(4.4*px+flow*.42)+.022*lane+.026*sin(phase)+.017*y
+     if(py<-.04||py>1.04||px<-.04||px>1.04)continue
+     draw(fish,w*px,h*py,oldScene*min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
+   }
+   const swim=(clock*.017+.408)%1
+   const route=.735-1.17*swim-.092*sin(TAU*swim)
+   draw(whale,w*(route+.014*x),h*(.51-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),oldScene*min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
+ }
+ // Reef residents remain in view past the collection.
  if(introTime>1.86){
    for(let j=0;j<(mobile?15:32);j++){
      const group=j%4,u=(clock*(.032+.005*group)+.028*Math.floor(j/4)+.014*sin(j*3.97)+group*.28+.015*sin(j*33))%1
      const dir=group%2?1:-1,fx=.5+dir*(u-.5)*1.22+.024*x
      const fy=.47+.32*sin(group*2.4+.52*dive)+.057*sin(u*8+clock*.46)+.038*cos(j*7.41)+.012*sin(clock*.65+j)+.028*y
-     draw(fish,w*fx,h*fy,(1-oldScene)*waterOnly(fx)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
+     draw(fish,w*fx,h*fy,mix(waterOnly(fx),1,oldScene)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
    }
    if(p>.025&&p<.84){
  const glide=(p-.39)*2.6
