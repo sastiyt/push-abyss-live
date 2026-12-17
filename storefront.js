@@ -282,7 +282,7 @@ void main(){
  vec3 hue=mix(vec3(.06,.78,.96),vec3(1.,.57,.11),step(.47,layer));
  body=mix(body,hue,.56+.19*cos(pos.x*8.));
  body*=1.-.76*(1.-smoothstep(.026,.079,length(pos.xy-vec2(.64,.052))));
- gl_FragColor=vec4(body*(.83+.24*normal.y),1.);return;}
+ gl_FragColor=vec4(body*(.55+.16*normal.y)*vec3(.93,.97,1.),1.);return;}
 
  vec3 N=normalize(normal);if(N.z<0.)N=-N;
  float rim=pow(max(0.,1.-N.z),2.6);
@@ -476,16 +476,16 @@ function makeWorld(gl,main){
  vec3 orbit(vec3 bg,vec2 p){
    float r=length(p);
    if(r>2.6)return bg;
-   float angle=.36+.036*eye.x+.028*sin(sec*.31);
+   float angle=.36;
    vec2 q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
-   float tilt=.205+.031*eye.y+.025*sin(sec*.27);
+   float tilt=.205;
    float rr=length(vec2(q.x,q.y/tilt));
    float side=clamp(.53-.45*p.x-.32*p.y,.04,1.);
    vec3 rose=vec3(1.,.32,.39);
    vec3 c=bg+rose*side*(.39*exp(-12.*abs(r-1.))+.12*exp(-3.*abs(r-1.)));
    if(r<1.015){
      vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-r*r)));
-     float a=sec*.17+.38*eye.x;
+     float a=sec*.078;
      vec3 v=n;v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
      float t=.52*terrain(v*4.)+.26*terrain(v*11.)+.15*terrain(v*28.)+.07*terrain(v*76.);
      float light=max(0.,dot(n,normalize(vec3(-.92,.32,-.27))));
@@ -497,10 +497,10 @@ function makeWorld(gl,main){
    }
    if(rr>1.15&&rr<2.22&&(q.y>0.||r>1.)){
      float phase=atan(q.y/tilt,q.x);
-     float lane=rr+.011*sin(phase*3.-sec*.56)+.005*cos(phase*6.+sec*.37);
+     float lane=rr+.002*sin(phase*3.-sec*.31);
      float bands=.36+.15*sin(lane*61.)+.10*sin(lane*113.)+.11*cos(lane*25.);
-     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.94),9.);
-     float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.55+rr*9.);
+     bands+=.36*pow(.5+.5*cos(phase*3.+lane*5.-sec*.42),9.);
+     float dust=.76+.24*sin(atan(q.y/tilt,q.x)*5.-sec*.28+rr*9.);
      float mask=smoothstep(1.15,1.5,rr)*(1.-smoothstep(1.78,2.22,rr))*smoothstep(.01,.045,abs(rr-1.69));
      c+=vec3(.96,.37,.42)*mask*bands*dust*(.52+.47*side);
    }
@@ -532,7 +532,7 @@ function makeWorld(gl,main){
      col=mix(stone,vec3(dot(stone,vec3(.24,.65,.11))),.24)*(.49+.18*relief+.12*glow+.13*sparkle)/(1.+stone*.48);
    }else{
      // A single water column. Each feature occupies a position along the dive.
-     st=(uv-.5)*.96+.5+eye*.009;
+     st=(uv-.5)*.96+.5;
      float y=st.y+.48*travel;
      vec2 q=st+vec2(wave(st*vec2(27.,68.)),wave(st*vec2(51.,106.)))*vec2(.002,.003)+cursor*glow*.018;
      float rays=beams(vec2(st.x,y*.57+.035),.50)+.33*beams(vec2(st.x,y*.7),.39);
@@ -551,33 +551,35 @@ function makeWorld(gl,main){
      float basin=exp(-1.7*(stream-.49)*(stream-.49));
      col*=1.-.78*basin*smoothstep(.22,.97,st.x);
      float scale=max(.94,aspect*.5);
-     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .26*orbitY)*2.*scale/aspect);
-     sky+=eye*.008+vec2(.003*cos(sec*.32),.005*sin(sec*.33));
+     vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .065*orbitY)*2.*scale/aspect);
+     
      if(sky.y>0. && sky.y<.92 && sky.x>.32){
        float edge=smoothstep(.32,.57,sky.x)*smoothstep(.0,.26,sky.y)*(1.-smoothstep(.60,.92,sky.y));
        vec3 cosmos=texture2D(spaceMap,vec2(.7-abs(.7-sky.x),sky.y)).rgb;
-       cosmos*=1.-smoothstep(.59,.70,sky.x)*.68;
+       cosmos*=1.-smoothstep(.59,.71,sky.x);
        col+=max(vec3(0.),cosmos-vec3(.012,.026,.043))*edge*(.98+.05*glow)*exp(-.83*orbitY*orbitY);
      }
      float portrait=1.-smoothstep(.78,1.35,aspect);
      float radius=mix(.144,.119,portrait)*min(1.,aspect);
-     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
-     vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
+     vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait);
+     vec2 delta=(st-center+vec2(.0,.065*orbitY))*vec2(aspect,1.);
      float visibility=exp(-2.55*orbitY*orbitY);
      if(visibility>.002){
        float east=smoothstep(.39,.81,st.x)*visibility;
-       vec2 drift=vec2(.006*sin(sec*.22),.01*cos(sec*.25))+.009*eye;
-       vec2 field=vec2(.52+.465*st.x,.518+.459*st.y)+drift;
-       field.y+=.013*wave(st*vec2(6.,4.))+.028*orbitY;
-       vec3 cloud=texture2D(spaceMap,clamp(field,vec2(.51,.52),vec2(.998))).rgb;
-       float heat=exp(-dot(delta,delta)*9.);
-       col*=1.-east*vec3(.12,.66,.52);
-       col+=east*(vec3(.085,.014,.036)*heat+vec3(.027,.004,.013)
-             +max(vec3(0.),cloud-vec3(.012,.020,.034))*vec3(.91,.65,.76));
-       vec2 star=st*vec2(aspect,1.)*102.+eye*.42+vec2(.0,orbitY*8.);
-       float seed=hashPlanet(vec3(floor(star),.3));
-       vec2 point=fract(star)-.5;
-       col+=east*vec3(1.,.71,.68)*smoothstep(.90,1.,seed)*exp(-dot(point,point)*65.)*(.54+.28*sin(sec*1.2+seed*302.));
+       // Keep the distant sky fixed. Sample at the image's native proportions.
+       vec2 field=vec2(.99+(st.x-.98)*min(1.,.5*aspect),.99+(st.y-.98)*min(1.,2./aspect));
+       float lower=smoothstep(.49,.64,field.y);
+       vec3 cloud=texture2D(spaceMap,vec2(field.x,max(.49,field.y))).rgb*lower;
+       float heat=exp(-dot(delta,delta)*8.);
+       col*=1.-east*vec3(.24,.65,.52);
+       col+=east*(vec3(.063,.013,.025)*heat+vec3(.009,.003,.009)
+             +max(vec3(0.),cloud-vec3(.013,.018,.029))*vec3(.89,.71,.82));
+       vec2 star=st*vec2(aspect,1.)*158.;
+       vec2 cell=floor(star);
+       float seed=hashPlanet(vec3(cell,.3));
+       vec2 point=fract(star)-.23-.54*vec2(hashPlanet(vec3(cell,.6)),hashPlanet(vec3(cell,.9)));
+       float flicker=.77+.105*sin(sec*.72+seed*302.);
+       col+=east*vec3(.92,.81,.79)*smoothstep(.915,1.,seed)*exp(-dot(point,point)*102.)*flicker;
        col=mix(col,orbit(col,delta/radius),visibility);
      }
      float plume=exp(-11.*(stream-.42)*(stream-.42)-6.*st.x*st.x);
@@ -600,6 +602,7 @@ function makeWorld(gl,main){
      col+=vec3(.0,.069,.087)*exp(-3.*abs(travel-1.33))*beams(st,.71);
      col=mix(col,rock*(1.08+.09*wave(wallUV*11.)+.15*glow)+sea*.18,wall);
    }
+   col+=(hashPlanet(vec3(floor(gl_FragCoord.xy),.17))-.5)*.005;
    col*=1.-.29*smoothstep(.34,.72,length(uv-.5));
    gl_FragColor=vec4(col,alpha);
  }`
@@ -964,7 +967,7 @@ const pearls=Array.from({length:innerWidth<700?18:42},(_,i)=>{
 })
 const motes=$('#drift')
 const finePointer=matchMedia('(hover:hover) and (pointer:fine)')
-;let mouseCapable=finePointer.matches,pixelBudget=finePointer.matches?1250000:670000,slowFrames=0
+;let mouseCapable=finePointer.matches,qualityCap=finePointer.matches?2800000:1420000,qualityFloor=finePointer.matches?1320000:740000,pixelBudget=qualityCap,slowFrames=0,fastFrames=0
 let closeUp=0,zoomGoal=0,viewOffset=0
 let wheelGoal=null, loomAngle=0, loomTarget=0, loomDown, focusMix=Array(6).fill(0)
 function cancelWheel(){wheelGoal=null}
@@ -998,11 +1001,16 @@ function renderFrame(now){
  if(elapsed>.033&&elapsed<.25&&!paused)slowFrames++;else slowFrames=max(0,slowFrames-1)
 
 
-if(slowFrames>=12&&pixelBudget>420000){
-   pixelBudget=max(420000,Math.round(pixelBudget*.72))
-   slowFrames=0
+if(slowFrames>=30&&pixelBudget>qualityFloor){
+   pixelBudget=max(qualityFloor,Math.round(pixelBudget*.8))
+   slowFrames=fastFrames=0
  }
- const w=canvas.clientWidth,h=$('#journey .sticky').clientHeight||innerHeight,fullHeight=canvas.clientHeight||h,mobile=matchMedia('(orientation:portrait)').matches,localModels=mobile||!finePointer.matches||w<=800,dpr=min(devicePixelRatio,1.6,Math.sqrt(pixelBudget/(w*fullHeight)))
+ fastFrames=elapsed<.021&&!paused?fastFrames+1:0
+ if(fastFrames>=240&&pixelBudget<qualityCap){
+   pixelBudget=min(qualityCap,Math.round(pixelBudget*1.15))
+   fastFrames=slowFrames=0
+ }
+ const w=canvas.clientWidth,h=$('#journey .sticky').clientHeight||innerHeight,fullHeight=canvas.clientHeight||h,mobile=matchMedia('(orientation:portrait)').matches,localModels=mobile||!finePointer.matches||w<=800,dpr=min(devicePixelRatio,2,Math.sqrt(pixelBudget/(w*fullHeight)))
  renderWidth=w;renderHeight=fullHeight;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(fullHeight*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(fullHeight*dpr);gl.viewport(0,0,canvas.width,canvas.height)}
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
