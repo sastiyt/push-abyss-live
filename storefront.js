@@ -553,7 +553,27 @@ function makeWorld(gl,main){
    vec2 cursor=vec2((uv.x-.5-eye.x*.5)*aspect,uv.y-.5-eye.y*.5);
    float glow=exp(-dot(cursor,cursor)*10.);
    vec3 col;
-   if(mode==2.){
+   if(mode==4.){
+
+     vec2 a=(uv-.5)*.98+.5+eye*.004;
+     float side=1.-smoothstep(.31,.52,a.x);
+     vec2 sky=a+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
+     float orbit=1.-smoothstep(.18,.32,length((a-vec2(.85,.32))*vec2(1.1,1.)));
+     sky+=orbit*(eye*.004+vec2(.001,.003)*sin(sec*.43));
+     sky+=side*.0018*vec2(wave(a*40.),wave(a*56.));
+     col=texture2D(spaceMap,sky).rgb;
+     if(aspect<1.6){
+       vec2 body=vec2(.853+(sky.x-.804)*.93,.317+(sky.y-.31)*1.86/aspect);
+       vec3 space=texture2D(spaceMap,vec2(.54+.4*sky.x,.58+.42*sky.y)).rgb;
+       float mask=smoothstep(.35,.58,sky.x)*(1.-smoothstep(.49,.72,sky.y));
+       float disk=smoothstep(.01,.15,body.y)*(1.-smoothstep(.52,.67,body.y))*smoothstep(.48,.66,body.x);
+       col=mix(col,mix(space*.7,texture2D(spaceMap,body).rgb,disk),mask);
+     }
+     float pool=side*smoothstep(.10,.17,a.y)*(1.-smoothstep(.48,.62,a.y));
+     col=mix(col,vec3(.002,.079,.135)*exp(-a.y),pool);
+     col+=side*vec3(.03,.28,.39)*beams(a,.065);
+     col*=.72+.08*glow+.035*wave(a*12.);
+   }else if(mode==2.){
      vec2 p=.5+(uv-.5)*vec2(.935,.923)+eye*.024;
      p.y+=.033*sin(travel*2.3+p.x*4.)+.025*sin(travel*.86);
      float side=abs(p.x-.5)*2.;
@@ -601,7 +621,7 @@ function makeWorld(gl,main){
      float radius=mix(.144,.119,portrait)*min(1.,aspect);
      vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait)+eye*.012;
      vec2 delta=(st-center+vec2(.0,.23*orbitY+.009*sin(.4*sec)))*vec2(aspect,1.);
-     float visibility=exp(-2.55*orbitY*orbitY);
+     float visibility=0.;
      if(visibility>.002){
        float east=smoothstep(.39,.81,st.x)*visibility;
        // Keep the distant sky fixed. Sample at the image's native proportions.
@@ -1197,7 +1217,10 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const dive=scrollPos/h
  const windowY=-document.getElementById("collection").getBoundingClientRect().top/h
  document.body.classList.toggle('coverPage',p<.39)
- renderWorld(0,1,clock,x,y,dive,windowY)
+ const collection=ease(landing),trench=ease(1-(inkTop-scrollPos)/h)
+ const oldScene=collection*(1-trench)
+ if(oldScene<1)renderWorld(0,1,clock,x,y,dive,windowY)
+ if(oldScene>0)renderWorld(4,oldScene,clock,x,y,dive,windowY)
  const waterOnly=u=>1-ease(clamp((u-.36)/.2))*ease(clamp((1.15-abs(windowY))/.6))
  pearls.forEach((el,i)=>{
    const a=(clock*(.048+.013*sin(i*71))+i*.618+.13*dive)%1
@@ -1220,7 +1243,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    const fx=(sign===1?-.08+1.16*u:1.08-1.16*u)+x*.044*z+.018*sin(age*.69+j)
    if(fx<-.06||fx>1.06)continue
    const fy=[.29,.72,.60][bank]+.034*sin(j*17)+.035*sin(age*.65+bank)+.052*y*z-.61*dive
-   draw(fish,w*fx,h*fy,fauna*.021*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
+   draw(fish,w*fx,h*fy,(1-oldScene)*fauna*.021*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
   }
   for(let j=0;j<1;j++){
    const age=introTime-3.32-j*1.32
@@ -1252,27 +1275,16 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(trail&&nearRim)pointerCalf()
  
  // Keep the school in the same current when the scroll direction reverses.
- if(abs(windowY)<2.1){
-   const flow=clock*.48
-   for(let i=0;i<(mobile?7:14);i++){
-     const lane=i%3,phase=flow+i*2.39
-     const u=(clock*.045+.031*i+.018*sin(i*7.1)+.25)%1
-     const px=1.24-1.48*u+.014*x
-     const py=.59-.69*windowY+.093*sin(4.4*px+flow*.42)+.022*lane+.026*sin(phase)+.017*y
-     if(py<-.04||py>1.04||px<-.04||px>1.04)continue
-     draw(fish,w*px,h*py,waterOnly(px)*min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
-   }
-   const swim=(clock*.017+.408)%1
-   const route=.735-1.17*swim-.092*sin(TAU*swim)
-   draw(whale,w*(route+.014*x),h*(.51-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
- }
- // Reef residents remain in view past the collection.
+ if(collection>.01&&trench<1){
+   const drift=clock*.24
+   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13)*collection*(1-trench),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
+ }// Reef residents remain in view past the collection.
  if(introTime>1.86){
    for(let j=0;j<(mobile?15:32);j++){
      const group=j%4,u=(clock*(.032+.005*group)+.028*Math.floor(j/4)+.014*sin(j*3.97)+group*.28+.015*sin(j*33))%1
      const dir=group%2?1:-1,fx=.5+dir*(u-.5)*1.22+.024*x
      const fy=.47+.32*sin(group*2.4+.52*dive)+.057*sin(u*8+clock*.46)+.038*cos(j*7.41)+.012*sin(clock*.65+j)+.028*y
-     draw(fish,w*fx,h*fy,waterOnly(fx)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
+     draw(fish,w*fx,h*fy,(1-oldScene)*waterOnly(fx)*min(w,h)*(.010+.004*group+.002*sin(j)),dir>0?.32:PI-.25,.06,.18*cos(u*8+clock*.46),0,clock+j,group/3)
    }
    if(p>.025&&p<.84){
  const glide=(p-.39)*2.6
