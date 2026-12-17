@@ -646,9 +646,6 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 #piece #buy{margin-top:15px;padding-top:14px}
 }
 </style><style>
-.depthPanel{position:fixed;inset:0;background:center/cover no-repeat url(depth0.webp);opacity:0;pointer-events:none}
-.depthPanel+.depthPanel{background-image:url(depth1.webp)}
-.depthPanel+.depthPanel+.depthPanel{background-image:url(depth2.webp)}
 #hero #materialScene,#hero .control,#hero #story,#collection>.line,#collection>.row,#collection .price,#collection h3 em,#collection small,#technology #layers i,#loom span{display:none!important}
 #hero .tag h1{color:white!important;text-transform:none!important;font:900 8vw/1 Arial!important;letter-spacing:-.06em!important;white-space:nowrap;max-width:none}
 #hero .tag h1 span{color:white}
@@ -706,9 +703,13 @@ body #collection .cards{margin:1svh 0 3svh}
 body #hero .tag h1{font-size:5.5vw!important}
 body #technology .copy{width:26%}
 }
+</style><style>
+#diveFade{position:fixed;inset:0;pointer-events:none;z-index:99999;background:black;opacity:calc(1 - var(--intro,0))}
+body.flat #diveFade{display:none}
+#reef{background:black!important}
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
-<div id="reef"></div><div class="depthPanel"></div><div class="depthPanel"></div><div class="depthPanel"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
+<div id="diveFade" aria-hidden="true"></div><div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
 <main><section id=journey><div class=sticky>
 <div class=drag aria-label="Drag to turn hoodie" tabindex=0></div>
 <div class=pane id=hero>
@@ -748,4 +749,4 @@ body #technology .copy{width:26%}
 <details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
 <details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
 </div><button id=other>Next design →</button></div></dialog>
-<script src="storefront.js?v=depth-17"></script></body></html>
+<script src="storefront.js?v=reef-18"></script></body></html>

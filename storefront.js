@@ -408,7 +408,7 @@ float weave=sin(tex.x*355.)*cos(tex.y*395.);
 
 
  }
-if(pose.w>.5)col=mix(col*vec3(.59,.89,1.13),vec3(.009,.24,.35),.25+.27*layer);
+if(pose.w>.5)col=mix(col*vec3(.49,.72,.88),vec3(.009,.24,.35),.33+.22*layer);
  gl_FragColor=vec4(col,1.);
 
 
@@ -424,6 +424,159 @@ if(pose.w>.5)col=mix(col*vec3(.59,.89,1.13),vec3(.009,.24,.35),.25+.27*layer);
 
 
 }`
+let renderWorld
+function makeWorld(gl,main){
+ const prog=gl.createProgram()
+ const vs=`
+ attribute vec3 point;
+ uniform vec2 eye;
+ uniform float mode;
+ varying vec2 uv;
+ varying float relief;
+ void main(){
+   uv=point.xy;relief=point.z;
+   vec2 pos=(uv-.5)*vec2(2.,-2.);
+   float z=point.z;
+   float d=1.-.32*z;
+   if(mode==1.)pos=pos*1.052+vec2(-eye.x,eye.y)*vec2(.044,.065)*z/d;
+   gl_Position=vec4(pos*d,-z*.5,d);
+ }`
+ const fs=`
+ precision highp float;
+ uniform float mode,sec,alpha,aspect;
+ uniform vec2 eye;
+ uniform sampler2D plate;
+ varying vec2 uv;
+ varying float relief;
+ float wave(vec2 p){
+   return sin(p.x+sec*.8+sin(p.y*1.3+sec*.45))+sin(p.y-sec*.61+cos(p.x*.87-sec*.32));
+ }
+ float light(vec2 p){
+   float v=wave(p)+.58*wave(p.yx*1.7+2.5);
+   return pow(max(0.,1.-abs(v)*.65),4.);
+ }
+ float beams(vec2 p,float source){
+   float a=(p.x-source+.035*eye.x)/(p.y+.38);
+   float v=wave(vec2(a*28.,a*53.+p.y*.43))*.21+.54;
+   return v*v*exp(-a*a*2.7-3.9*p.y);
+ }
+ void main(){
+   vec2 st=uv;
+   vec2 cursor=vec2((uv.x-.5-eye.x*.5)*aspect,uv.y-.5-eye.y*.5);
+   float glow=exp(-dot(cursor,cursor)*10.);
+   vec3 col;
+   if(mode==1.){
+     vec3 stone=texture2D(plate,uv).rgb;
+     float sparkle=light(uv*vec2(62.,33.)+relief*1.4+eye*.42);
+     col=stone*(.57+.22*relief+.32*glow+.48*sparkle+.09*wave(uv*18.));
+   }else if(mode==0.){
+     st=(uv-.5)*.96+.5+eye*.009;
+     float y=st.y;
+     float ray=beams(st,.5)+.36*beams(st,.414);
+     vec2 ripple=vec2(wave(st*vec2(27.,68.)),wave(st*vec2(51.,106.)));
+     vec2 q=st+ripple*vec2(.002,.003)+cursor*glow*.018;
+     // Sample only the surface and seabed. Open water is procedural.
+     vec3 top=texture2D(plate,vec2(q.x,min(q.y,.172))).rgb;
+     vec3 sea=mix(vec3(.004,.055,.104),vec3(.006,.31,.46),exp(-y*2.4)*(.95-.68*abs(st.x-.5)));
+     sea+=vec3(.035,.43,.56)*ray+vec3(.0,.044,.068)*glow;
+     col=mix(top*.83,sea,smoothstep(.075,.174,y));
+     if(y>.60){
+       vec2 bed=vec2((st.x-.5)*32.,7.)/(y-.40);
+       vec3 sand=texture2D(plate,q+eye*.005).rgb;
+       sand*=.69+.16*wave(bed*.34)+.35*glow;
+       sand+=vec3(.06,.28,.33)*light(bed+eye*.54);
+       col=mix(col,sand,smoothstep(.615,.865,y));
+     }
+   }else if(mode==2.){
+     vec2 a=(uv-.5)*.98+.5+eye*.004;
+     float side=1.-smoothstep(.31,.52,a.x);
+     vec2 sky=a+vec2(.002*cos(sec*.32),.003*sin(sec*.33));
+     float orbit=1.-smoothstep(.18,.32,length((a-vec2(.85,.32))*vec2(1.1,1.)));
+     sky+=orbit*(eye*.004+vec2(.001,.003)*sin(sec*.43));
+     sky+=side*.0018*vec2(wave(a*40.),wave(a*56.));
+     col=texture2D(plate,sky).rgb;
+     if(aspect<1.6){
+       vec2 body=vec2(.853+(sky.x-.804)*.93,.317+(sky.y-.31)*1.86/aspect);
+       vec3 space=texture2D(plate,vec2(.54+.4*sky.x,.58+.42*sky.y)).rgb;
+       float mask=smoothstep(.35,.58,sky.x)*(1.-smoothstep(.49,.72,sky.y));
+       float disk=smoothstep(.01,.15,body.y)*(1.-smoothstep(.52,.67,body.y))*smoothstep(.48,.66,body.x);
+       col=mix(col,mix(space*.7,texture2D(plate,body).rgb,disk),mask);
+     }
+     float pool=side*smoothstep(.10,.17,a.y)*(1.-smoothstep(.48,.62,a.y));
+     col=mix(col,vec3(.002,.079,.135)*exp(-a.y),pool);
+     col+=side*vec3(.03,.28,.39)*beams(a,.065);
+     col*=.72+.08*glow+.035*wave(a*12.);
+   }else{
+     float edge=pow(abs(uv.x-.5)*2.,3.);
+     vec2 q=(uv-.5)*.959+.5+(eye+vec2(.18*sin(sec*.3),.14*cos(sec*.35)))*(.003+.014*edge);
+     col=texture2D(plate,q).rgb*(.93+.19*glow+.08*wave(q*18.));
+   }
+   col*=1.-.29*smoothstep(.34,.72,length(uv-.5));
+   gl_FragColor=vec4(col,alpha);
+ }`
+ for(const [kind,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+   const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s)
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+   gl.attachShader(prog,s)
+ }
+ gl.linkProgram(prog)
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
+ const attr=gl.getAttribLocation(prog,'point')
+ const u=Object.fromEntries(['mode','eye','alpha','sec','aspect'].map(n=>[n,gl.getUniformLocation(prog,n)]))
+ const plates=[0,1,2].map(i=>{
+   const tex=gl.createTexture(),img=new Image()
+   gl.bindTexture(gl.TEXTURE_2D,tex)
+   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,3,7,255]))
+   img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);invalidate()}
+   img.src='depth'+i+'.webp';return tex
+ })
+ function mesh(points){
+   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
+   return {buffer,count:points.length/3}
+ }
+ const quad=mesh([0,0,0,1,0,0,0,1,0,1,1,0])
+ // Triangulate the cave lip along a surveyed contour. Perspective increases near the camera.
+ function rim(path,below){
+   const verts=[]
+   function vertex(i,j){
+     let a=path[Math.floor(i/8)],b=path[Math.min(path.length-1,Math.floor(i/8)+1)],k=i%8/8
+     let x=(a[0]+k*(b[0]-a[0]))/700,y=(a[1]+k*(b[1]-a[1]))/350
+     const t=j/18
+     y+=(Math.sin(i*13.3)+Math.sin(i*.81))*.0026
+     y+=(below?1-y:-y)*t
+     let z=.49+.31*t+.09*Math.sin(x*60+y*14)+.06*Math.sin(y*57+x*45)+.035*Math.sin(i*7+j*4)
+     verts.push(x,y,z)
+   }
+   for(let j=0;j<18;j++){
+     if(j)vertex(0,j)
+     for(let i=0;i<=(path.length-1)*8;i++){vertex(i,j);vertex(i,j+1)}
+     vertex((path.length-1)*8,j+1)
+   }
+   return mesh(verts)
+ }
+ const arch=rim([[0,197],[14,178],[18,155],[31,145],[39,123],[55,112],[83,101],[99,72],[118,60],[177,50],[201,39],[246,31],[273,22],[290,10],[370,1],[397,6],[441,24],[474,28],[500,36],[551,38],[585,53],[628,63],[658,92],[664,118],[689,155],[700,205]],false)
+ const ledge=rim([[0,180],[15,201],[49,217],[60,240],[86,268],[119,293],[136,307],[177,314],[188,333],[212,350],[498,350],[542,328],[558,296],[598,282],[626,244],[662,224],[700,183]],true)
+ return (mode,alpha,time,x,y)=>{
+   if(alpha<=0)return
+   gl.useProgram(prog);gl.activeTexture(gl.TEXTURE0)
+   gl.bindTexture(gl.TEXTURE_2D,plates[Math.max(0,mode-1)])
+   gl.uniform1f(u.mode,mode);gl.uniform1f(u.sec,time);gl.uniform1f(u.alpha,alpha)
+   gl.uniform1f(u.aspect,canvas.width/canvas.height)
+   gl.uniform2f(u.eye,x+.14*Math.sin(time*.43),y+.10*Math.cos(time*.51))
+   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND)
+   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+   gl.enableVertexAttribArray(attr)
+   for(const m of mode===1?[arch,ledge]:[quad]){
+     gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(attr,3,gl.FLOAT,false,0,0)
+     gl.drawArrays(gl.TRIANGLE_STRIP,0,m.count)
+   }
+   gl.disableVertexAttribArray(attr);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.useProgram(main)
+ }
+}
+
 function setup(){
  const program=gl.createProgram()
  for(let [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -457,6 +610,7 @@ function setup(){
  }}
  invalidate()}
  img.src=id===99?"ocean.webp":asset(id);return texture})
+ renderWorld=makeWorld(gl,program)
  return function(mesh,x,y,size,yaw,pitch,roll,style,time,layer=0,halo){
  if(halo)gl.uniform4fv(uniforms.halo,halo)
  if(mesh!==fish)gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -599,7 +753,7 @@ function sizes(){
 }
 $('#sizes').onclick=e=>{if(e.target.tagName==='BUTTON'){preferred[chosen]=e.target.textContent;sizes();$("#sizes [aria-pressed=true]").focus({preventScroll:true})}}
 $('.purchase').onclick=()=>{$('#ticket').classList.toggle('issued',!!preferred[chosen]);$('#ticket').textContent=preferred[chosen]?'Show in store • PUSH / '+names[chosen]+' • Size '+preferred[chosen]+' • 1 hoodie · No reservation made.':'Choose a size first to create your in-store card.'}
-const scenes=all('.depthPanel')
+
 const reef=$('#reef')
 for(let k=0;k<64;k++){let b=document.createElement('i'),d=1+5*Math.random();b.style.cssText='left:'+100*Math.random()+'%;top:0;width:'+d+'px;height:'+d+'px;animation-delay:-'+30*Math.random()+'s;animation-duration:'+(10+Math.random()*18)+'s';$('#drift').append(b)}
 ;$('#inspect').onclick=()=>show(0)
@@ -861,7 +1015,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
 
  document.querySelector('header').style.setProperty('--shade',ease((scrollPos/h-.74)/.52))
 
- const fade=ease(introTime/1.12)
+ const fade=ease(introTime/1.45)
  if(document.body.style.getPropertyValue('--intro')!==String(fade))document.body.style.setProperty('--intro',fade)
  const bank=paused?0:sin(PI*landing)
  const fit=r=>min(r.width*.361,r.height*.366)
@@ -877,20 +1031,15 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
  const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.478:h*.39,compact?h*.2665:min(startY,h-startY)*.83)
  const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
- const cave=(1-ease((p-.12)/.48))*ease((introTime-1.1)/.8)
+ const cave=1-ease((p-.13)/.48)
  const collection=ease(landing)
  const trench=ease(1-(inkTop-scrollPos)/h)
  const weight=max(cave,collection)
- scenes[0].style.opacity=cave>0?1:0
- scenes[1].style.opacity=collection>0?1:0
- scenes[2].style.opacity=trench
  document.body.classList.toggle('coverPage',cave>.5)
- if(reefReady&&weight<1){
- gl.enable(gl.BLEND)
- gl.blendColor(0,0,0,1-weight)
- gl.blendFuncSeparate(gl.ONE,gl.ZERO,gl.CONSTANT_ALPHA,gl.ZERO)
- draw(ocean,0,0,1,x,y,ease((introTime-.38)/1.48),fade,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
- }
+ if(reefReady&&weight<1)draw(ocean,0,0,1,x,y,1,1,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
+ renderWorld(0,cave,clock,x,y)
+ renderWorld(2,trench<1?collection:0,clock,x,y)
+ renderWorld(3,trench,clock,x,y)
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
  motes.style.opacity=fade*(.21-.12*depth)
  const world=1-ease((scrollPos/h-.08)/.72)
@@ -908,16 +1057,16 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(world>.001&&introTime>1.86){
   gl.clear(gl.DEPTH_BUFFER_BIT)
   const fauna=min(w,h)
-  for(let j=0;j<(mobile?1:3);j++){
+  for(let j=0;j<(mobile?12:27);j++){
    let bank=j%3,n=Math.floor(j/3),sign=bank===1?-1:1
-   let age=introTime-1.88-bank*.63-n*.107-.13*sin(j*13)
+   let age=introTime+bank*7.4+n*.54+.48*sin(j*13)
    if(age<=0)continue
    const z=.46+.23*bank+.095*cos(j*31)
-   const u=(age*(.05+.009*bank+.003*sin(j*41)))%1
+   const u=(age*(.036+.006*bank+.001*sin(j*41)))%1
    const fx=(sign===1?-.08+1.16*u:1.08-1.16*u)+x*.044*z+.018*sin(age*.69+j)
    if(fx<-.06||fx>1.06)continue
-   const fy=[.31,.72,.52][bank]+.069*sin(j*17)+.056*sin(age*.65+bank)+.052*y*z-.16*p
-   draw(fish,w*fx,h*fy,fauna*.018*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
+   const fy=[.29,.72,.60][bank]+.034*sin(j*17)+.035*sin(age*.65+bank)+.052*y*z-.16*p
+   draw(fish,w*fx,h*fy,fauna*.021*z*world*ease(age/.76),sign===1?.2+.16*x:PI-.24+.13*x,.07,.13*cos(age*.65+bank)*sign,0,clock*.81+j,depth)
   }
   for(let j=0;j<1;j++){
    const age=introTime-3.32-j*1.32
@@ -926,12 +1075,30 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
    draw(calf,w*(-.22+1.44*u+.034*x),h*(.77-.24*u+.056*sin(u*TAU+j)+y*.035-.085*p+j*.063),min(w*.045,h*.061)*world*(1-.24*j),-.34+.15*x,.2+.12*sin(age),.17-.13*cos(u*TAU+j),0,clock*.85+j,depth)
   }
   if(introTime>1.86){
-   const q=((introTime-1.86)/25+.20)%1,arc=sin(PI*q)
+   const q=((introTime-1.86)/29+.225)%1,arc=sin(PI*q)
    const radius=min(w*(mobile?.206:.158),h*(mobile?.135:.22))
    const wx=w+radius*3.55-q*(w+radius*7.1)
-   const wy=h*(mobile?.405-.083*arc+.023*sin(q*TAU)+.09*p:.53-.27*arc+.038*sin(q*TAU)+.04*y)
-   draw(whale,wx,wy,radius*world*.58*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
+   const wy=h*(mobile?.405-.083*arc+.023*sin(q*TAU)+.09*p:.425-.18*arc+.038*sin(q*TAU)+.04*y)
+   draw(whale,wx,wy,radius*world*.68*(.89+.11*arc),PI-.2+.30*sin(q*TAU),.17+.2*sin(q*TAU-.4),.14*cos(q*PI)+.035*sin(clock*.8),0,clock,depth)
   }
+ }
+
+ // The calf follows the pointer independently of camera parallax.
+ const trail=pointerSeen&&abs(mouseX)>.44&&mouseCapable&&!paused&&introTime>2.4&&world>.2
+ follow=approach(follow,trail?1:0,5)
+ if(follow>.015){
+  const dx=mouseX-fishX
+  if(abs(dx)>.026)direction=dx<0?-1:1
+  fishYaw=approach(fishYaw,direction<0?PI-.25:.25,5.7)
+  fishX=approach(fishX,mouseX,6.2)
+  fishY=approach(fishY,mouseY,5.3)
+  calfTurn=approach(calfTurn,max(-.69,min(.69,(fishY-mouseY)*2.2))*direction,6)
+  draw(calf,w*(.5+.5*fishX)-28*cos(fishYaw),h*(.5+.5*fishY)+21+4*sin(clock*1.8),min(16,w*.014)*follow,fishYaw,.13,calfTurn+.06*sin(clock*1.7),0,clock*1.42)
+ }
+ renderWorld(1,cave,clock,x,y)
+ if(collection>.01&&trench<1){
+   const drift=clock*.24
+   draw(whale,w*(.158+.019*sin(drift*.58)+.008*x),h*(.316+.021*cos(drift*.67)+.009*y),min(w*.064,h*.13)*collection*(1-trench),PI-.3+.09*sin(drift),.12,-.41+.045*cos(drift),0,drift,depth)
  }
  function slotSize(r){return min(r.width*.31,r.height*.36)}
  const unit=min(w*(mobile?.31:.163),h*(mobile?(h<650?.129:.155):.25))
@@ -1030,24 +1197,13 @@ if(!localModels&&f.top<h&&f.bottom>0){
  const stage=$('#spinPiece').getBoundingClientRect()
  draw(hoodie,stage.left+stage.width*.5,stage.top+stage.height*(.47+bob),min(w*.325,stage.height*.353),PI+angles[4]+TAU*ease((h-f.top)/(h+f.height))+turn+x*.62,y*.19,.025,chosen,clock)
 }
- // The calf follows the pointer independently of camera parallax.
- const trail=pointerSeen&&abs(mouseX)>.44&&mouseCapable&&!paused&&introTime>2.4&&tech.top>h*.78
- follow=approach(follow,trail?1:0,5)
- if(follow>.015){
-  const dx=mouseX-fishX
-  if(abs(dx)>.026)direction=dx<0?-1:1
-  fishYaw=approach(fishYaw,direction<0?PI-.25:.25,5.7)
-  fishX=approach(fishX,mouseX,6.2)
-  fishY=approach(fishY,mouseY,5.3)
-  calfTurn=approach(calfTurn,max(-.69,min(.69,(fishY-mouseY)*2.2))*direction,6)
-  draw(calf,w*(.5+.5*fishX)-28*cos(fishYaw),h*(.5+.5*fishY)+21+4*sin(clock*1.8),min(16,w*.014)*follow,fishYaw,.13,calfTurn+.06*sin(clock*1.7),0,clock*1.42)
- }
+
 
 }
  if(!paused&&!document.hidden&&(!dialog.open||!tab))invalidate()
 }
 select(0)
-try{if(!gl)throw Error('WebGL unavailable');draw=setup();updateMotion();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});canvas.addEventListener('webglcontextrestored',()=>location.reload())}catch(e){fallback()}
+try{if(!gl)throw Error('WebGL unavailable');draw=setup();updateMotion();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});canvas.addEventListener('webglcontextrestored',()=>location.reload())}catch(e){console.error(e);fallback()}
 function fallback(){
  flat=true;cancelAnimationFrame(raf);raf=-1;document.body.classList.add('flat')
  document.body.style.setProperty('--intro',1);canvas.hidden=true;$('#motion').hidden=true
