@@ -1136,7 +1136,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  }
  moveRail('--exitRail',leave)
  moveRail('--enterRail',enter)
- const reveal=paused?1:ease(clamp((landing-.57)/.35))
+ const reveal=paused?1:ease(clamp((landing-.46)/.51))
  const flying=localModels&&!paused&&landing<1
  const compact=mobile||w<=800
  const first=ease((p-.045)/.60),second=ease((p-.30)/.595)
@@ -1189,7 +1189,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const startX=w*(path+x*.006)
  const startY=h*((compact?.515:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
  const cx=mix(startX,target.left+target.width/2,ease(clamp(landing/.65)))
- const cy=mix(startY,center,dock)-h*.046*bank
+ const cy=mix(startY,center-(1-landing)*(h-70),dock)+(h-70)*(1-landing)*landing*landing
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
  const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.412:h*.39,compact?h*.222:min(startY,h-startY)*.83)
  const size=mix(heroSize,localModels?fit(target):slotSize(target),ease(clamp(landing/.72)))
@@ -1261,9 +1261,9 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
      if(py<-.04||py>1.04||px<-.04||px>1.04)continue
      draw(fish,w*px,h*py,waterOnly(px)*min(w,h)*(.009+.0025*lane),PI-.27+.07*cos(phase),.06,.13*cos(4.4*px+flow*.42),0,clock*.95+i,depth)
    }
-   const swim=(clock*.017+.408)%1
-   const route=.735-1.17*swim-.092*sin(TAU*swim)
-   draw(whale,w*(route+.014*x),h*(.51-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
+   const swim=(clock*.010+.395)%1
+   const route=1.42-1.84*swim-.177*sin(TAU*swim)
+   draw(whale,w*(route+.014*x),h*(.58-.33*swim-.41*windowY+.025*cos(clock*.57)+.018*y),min(w*.061,h*.12),PI-.17+.17*sin(clock*.28),-.22+.11*sin(clock*.74),-.28+.065*cos(clock*.62),0,clock*.84,depth)
  }
  // Reef residents remain in view past the collection.
  if(introTime>1.86){
@@ -1300,7 +1300,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  slots.forEach((el,j)=>{
  if(localModels||j===chosen)return
  let r=el.getBoundingClientRect();if(r.bottom<=0||r.top>=h)return
- draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob)+(1-reveal)*h*.62,slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
+ draw(hoodie,r.left+r.width/2,r.top+r.height*(.5+bob)+(1-reveal)*h*.45,slotSize(r),PI+angles[j+1]+turn+x*.32+(j?-.27:.27),y*.09,0,j,clock)})
 
 
 
