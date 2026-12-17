@@ -549,7 +549,7 @@ function makeWorld(gl,main){
      // the rectangular black backing of the orbital texture, enters the water.
      float stream=st.y+.32*orbitY+.20*(st.x-.68)+.028*wave(vec2(st.x*5.,y*2.));
      float basin=exp(-1.7*(stream-.49)*(stream-.49));
-     col*=1.-.78*basin*smoothstep(.22,.97,st.x);
+     col*=1.-.78*basin*(1.-smoothstep(.25,.95,orbitY))*smoothstep(.22,.97,st.x);
      float scale=max(.94,aspect*.5);
      vec2 sky=vec2(.85+(st.x-.82)*scale,.32+(st.y-.32+ .065*orbitY)*2.*scale/aspect);
      
@@ -563,11 +563,11 @@ function makeWorld(gl,main){
      float radius=mix(.144,.119,portrait)*min(1.,aspect);
      vec2 center=mix(vec2(.854,.293),vec2(.829,.274),portrait);
      vec2 delta=(st-center+vec2(.0,.065*orbitY))*vec2(aspect,1.);
-     float visibility=exp(-2.55*orbitY*orbitY);
+     float visibility=exp(-2.55*orbitY*orbitY)*(1.-smoothstep(.42,.94,orbitY));
      if(visibility>.002){
        float east=smoothstep(.39,.81,st.x)*visibility;
        // Keep the distant sky fixed. Sample at the image's native proportions.
-       vec2 field=vec2(.99+(st.x-.98)*min(1.,.5*aspect),.99+(st.y-.98)*min(1.,2./aspect));
+       vec2 field=vec2(.99+(st.x-.98)*min(1.,.5*aspect),.998+(st.y-.98)*min(.897,1.8/aspect));
        float lower=smoothstep(.49,.64,field.y);
        vec3 cloud=texture2D(spaceMap,vec2(field.x,max(.49,field.y))).rgb*lower;
        float heat=exp(-dot(delta,delta)*8.);
@@ -597,6 +597,11 @@ function makeWorld(gl,main){
      vec2 wallUV=vec2(.5+(st.x-.5)*(.94+.048*sin(wallY*2.1)),wrap)+eye*.012;
      vec3 rock=texture2D(cliff,wallUV).rgb;
      float wall=smoothstep(.64,.99,rim)*smoothstep(2.98,3.64,travel)*(1.-smoothstep(3.91,4.58,travel));
+     float trench=smoothstep(.29,.96,orbitY)*(1.-smoothstep(1.89,2.48,orbitY));
+     vec2 offset=st-vec2(.67,.16);
+     col+=trench*(vec3(.001,.061,.103)+vec3(.003,.137,.186)*exp(-2.6*dot(offset,offset))
+       +vec3(.012,.107,.155)*beams(st,.68));
+     wall*=1.-.52*trench;
      float dusk=smoothstep(3.98,5.14,travel);
      col+=vec3(.039,.026,.107)*dusk*exp(-4.*st.y-2.*st.x);
      col+=vec3(.0,.069,.087)*exp(-3.*abs(travel-1.33))*beams(st,.71);
@@ -971,6 +976,17 @@ const finePointer=matchMedia('(hover:hover) and (pointer:fine)')
 let closeUp=0,zoomGoal=0,viewOffset=0
 let wheelGoal=null, loomAngle=0, loomTarget=0, loomDown, focusMix=Array(6).fill(0)
 function cancelWheel(){wheelGoal=null}
+addEventListener('wheel',e=>{
+ if(paused||dialog.open||e.defaultPrevented||!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||abs(e.deltaX)>abs(e.deltaY))return
+ if(e.target.closest?.('dialog,textarea,select,nav.open,[contenteditable=true]'))return
+ const vh=innerHeight,delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?vh:1)
+ const pending=wheelGoal===null?0:wheelGoal-scrollY
+ const step=Math.sign(delta)*min(.155*vh,abs(delta)*.72)
+ const lead=step+(pending*step>0?pending:0)
+ e.preventDefault()
+ wheelGoal=max(0,min(document.documentElement.scrollHeight-vh,scrollY+max(-.34*vh,min(.34*vh,lead))))
+ invalidate()
+},{passive:false})
 for(const type of ['keydown','pointerdown','touchstart','hashchange','resize'])addEventListener(type,cancelWheel,{passive:true})
 const loom=$('#loom')
 loom.onpointerdown=e=>{loom.setPointerCapture(e.pointerId);loomDown=[e.clientX,loomTarget]}
@@ -1022,8 +1038,8 @@ if(slowFrames>=30&&pixelBudget>qualityFloor){
  let emergence=ease((introTime-.73)/1.65),ready=ease((introTime-2.12)/.46)
 
  if(wheelGoal!==null&&!paused&&!dialog.open){
- const distance=wheelGoal-scrollY,cap=h*min(dt,.04)*1.08
- const step=max(-cap,min(cap,distance*(1-Math.exp(-dt*8))))
+ const distance=wheelGoal-scrollY,cap=h*min(dt,.05)*.86
+ const step=max(-cap,min(cap,distance*(1-Math.exp(-dt*9.5))))
  if(abs(distance)<1.5||abs(step)<.001){scrollTo({top:wheelGoal,behavior:'instant'});cancelWheel()}
  else scrollTo({top:scrollY+Math.sign(step)*max(1,abs(step)),behavior:'instant'})
  }
@@ -1121,7 +1137,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  depth=.45*ease(scrollPos/(h*1.13))+.29*ease((scrollPos-.86*h)/(1.43*h))+.26*ease((scrollPos-2*h)/max(.4*h,inkTop-2.25*h))
 
 
- document.querySelector('header').style.setProperty('--shade',ease((scrollPos/h-.74)/.52))
+ 
 
  const fade=ease(introTime/1.45)
  if(document.body.style.getPropertyValue('--intro')!==String(fade))document.body.style.setProperty('--intro',fade)
