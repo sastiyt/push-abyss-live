@@ -495,11 +495,11 @@ function invalidate(){if(!raf)raf=requestAnimationFrame(frame)}
 const specs=[
  ['Soft lining','#87b4d5','A soft blue inner face sits against the skin.'],
  ['Outer knit','#183568','The knit carries the illustration and supports the raised finish.'],
- ['Cyan ink','#23d9ff','The cyan pass puts a pool of light above the whale.'],
+ ['Cyan ink layer','#23d9ff','The cyan pass puts a pool of light above the whale.'],
  ['White ink','#fff','Fine white lines pick out the whale and lettering.'],
- ['Ocean blue ink','#587ef7','The deeper blue adds shadow and separates the currents.'],
- ['White puff','#fff7ea','The raised white ink brings the PUSH lettering and selected strokes above the surface.'],
- ['Stitched patch','#e3e7ea','A separate square of cloth carries the small whale motif. Look for the stitching around its edge.']]
+ ['Cyan lite','#587ef7','The deeper blue adds shadow and separates the currents.'],
+ ['Bluwhite + puff','#fff7ea','The raised white ink brings the PUSH lettering and selected strokes above the surface.'],
+ ['Patchwork','#e3e7ea','A separate square of cloth carries the small whale motif. Look for the stitching around its edge.']]
 let layers=[],slide=0,swipeX=0,didSwipe=false,spread=0
 function describe(){
  $('#materialNote').textContent=layer<0?'':layers[layer][2]
@@ -513,7 +513,7 @@ function describe(){
 function printMenu(){
  layer=-1
  layers=chosen?[specs[0],['Black knit','#262838',specs[1][2]],['Ice blue ink','#a3deff','The light blue pass shapes the planet.'],['White ink','#fff','White details outline the astronaut and lettering.'],['Orbit pink','#fa6294','The pink pass traces the ring around the planet.']]:specs.filter((_,i)=>i!==3)
- $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button style="--sample:'+c+'" title="'+info+'" data-layer="'+j+'"><i aria-hidden=true></i><b>0'+(j+1)+'</b>'+title+'</button>').join('')
+ $('#layers').innerHTML=layers.map(([title,c,info],j)=>'<button style="--sample:'+c+'" title="'+info+'" data-layer="'+j+'"><i aria-hidden=true></i><b>0'+(layers.length-j)+'</b>'+title+'</button>').join('')
  describe()
 }
 $('#allLayers').onclick=()=>{layer=-1;describe()}
@@ -563,6 +563,7 @@ function select(i){
  chosen=i;document.body.classList.toggle('pink',!!i)
  $('#name').textContent=names[i];$('#index').textContent='0'+(i+1)+' / 02'
  $('#swap').textContent=names[1-i]+' →';$('#product').textContent=names[i]
+ document.querySelector('.verse').firstChild.textContent=i?'Lost in Space pairs a pale planet with a raised pink orbit. Turn the hoodie to find a lone astronaut on the chest.':'Deep Blue began with the curve of a whale. Two blue inks trace the water across the back. Raised white lettering and a small stitched patch finish the piece.'
  $('#story').textContent=i?'A pink orbit frames a pale planet. Turn the hoodie to find a lone astronaut on the chest.':'Follow the whale from the back print to a jellyfish drifting across the chest.'
  $('#print').textContent=i?'Planet & astronaut':'Whale & ocean verse'
  $('#chest').textContent=i?'Lost in Space lettering':'Jellyfish lettering'
@@ -571,7 +572,7 @@ function select(i){
 
  invalidate();if(flat)flatPhotos()
 }
-$('.cards').innerHTML=names.map((name,i)=>'<article class=card><div class=row><h3><em>0'+(i+1)+'</em> / '+name+'</h3><small>'+(i?'Black':'Navy')+'</small></div><div class=slot tabindex=0 aria-label="Rotate '+name+'"></div><strong class=price>Price in store</strong><div class=row><button class=btn data-open="'+i+'">View in 3D ↗</button><button data-fit="'+i+'">On body ↗</button></div></article>').join('')
+$('.cards').innerHTML=names.map((name,i)=>'<article class=card><div class=row><h3><em>0'+(i+1)+'</em>'+name+'</h3><small>'+(i?'Black':'Navy')+'</small></div><div class=slot tabindex=0 aria-label="Rotate '+name+'"></div><strong class=price>Price in store</strong><div class=row><button class=btn data-open="'+i+'">View in 3D ↗</button><button data-fit="'+i+'">On body ↗</button></div></article>').join('')
 slots=all('.slot')
 // Mobile: composite the 3D garment directly inside its own scrolling element.
 const surfaces=[$('.drag'),...slots,$('#spinPiece')].map(el=>{
@@ -598,6 +599,7 @@ function sizes(){
 }
 $('#sizes').onclick=e=>{if(e.target.tagName==='BUTTON'){preferred[chosen]=e.target.textContent;sizes();$("#sizes [aria-pressed=true]").focus({preventScroll:true})}}
 $('.purchase').onclick=()=>{$('#ticket').classList.toggle('issued',!!preferred[chosen]);$('#ticket').textContent=preferred[chosen]?'Show in store • PUSH / '+names[chosen]+' • Size '+preferred[chosen]+' • 1 hoodie · No reservation made.':'Choose a size first to create your in-store card.'}
+const scenes=all('.depthPanel')
 const reef=$('#reef')
 for(let k=0;k<64;k++){let b=document.createElement('i'),d=1+5*Math.random();b.style.cssText='left:'+100*Math.random()+'%;top:0;width:'+d+'px;height:'+d+'px;animation-delay:-'+30*Math.random()+'s;animation-duration:'+(10+Math.random()*18)+'s';$('#drift').append(b)}
 ;$('#inspect').onclick=()=>show(0)
@@ -723,7 +725,7 @@ function chooseView(j){if(flat){show([3,4,2][j]);return}presets.forEach((b,k)=>b
 presets.forEach((b,j)=>b.onclick=()=>chooseView(j))
 $('.drag').addEventListener('pointerdown',event=>{if(event?.pointerType==='touch')return;zoomGoal=0;presets.forEach(b=>b.setAttribute('aria-pressed','false'))})
 function journeyTurn(p){
- const a=ease((p-.045)/.395),b=ease((p-.49)/.405)
+ const a=ease((p-.045)/.60),b=ease((p-.30)/.595)
  return (TAU-.68)*a+(PI+.68)*b
 }
 function ease(q){q=clamp(q);return q*q*(3-2*q)}
@@ -821,7 +823,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  moveRail('--enterRail',enter)
  const flying=localModels&&!paused&&landing<1
  const compact=mobile||w<=800
- const first=ease((p-.045)/.395),second=ease((p-.49)/.405)
+ const first=ease((p-.045)/.60),second=ease((p-.30)/.595)
  const page=first+second
  // Move captions out before the model crosses their column.
  const rail=(key,n)=>{
@@ -866,8 +868,8 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  // One persistent mesh, with two banking turns and a final card approach.
  const a=paused?0:first,b=paused?0:second
  const frame=(sin(PI*a)-sin(PI*b))*(1-dock)
- const base=compact?min(w*.533,h*.2665):min(w*.273,h*.3939)
- const path=compact?.5-.025*a+.035*b:.604-.293*a+.346*b
+ const base=compact?min(w*.533,h*.2665):min(w*.255,h*(.355+.039*b))
+ const path=compact?.5-.025*a+.035*b:.5+.157*b
  const startX=w*(path+x*.006)
  const startY=h*((compact?.55:.517)+bob-.047*a+(compact?-.001:.054)*b-.062*frame)
  const cx=mix(startX,target.left+target.width/2,dock)+w*.035*bank
@@ -875,12 +877,25 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  const factor=compact?1-.106*a+.065*b:1+.087*a-.065*b
  const heroSize=min(base*(factor+.075*closeUp-.07*abs(frame)),compact?w*.478:h*.39,compact?h*.2665:min(startY,h-startY)*.83)
  const size=mix(heroSize,localModels?fit(target):slotSize(target),dock)
- if(reefReady)draw(ocean,0,0,1,x,y,ease((introTime-.38)/1.48),fade,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
+ const cave=(1-ease((p-.12)/.48))*ease((introTime-1.1)/.8)
+ const collection=ease(landing)
+ const trench=ease(1-(inkTop-scrollPos)/h)
+ const weight=max(cave,collection)
+ scenes[0].style.opacity=cave>0?1:0
+ scenes[1].style.opacity=collection>0?1:0
+ scenes[2].style.opacity=trench
+ document.body.classList.toggle('coverPage',cave>.5)
+ if(reefReady&&weight<1){
+ gl.enable(gl.BLEND)
+ gl.blendColor(0,0,0,1-weight)
+ gl.blendFuncSeparate(gl.ONE,gl.ZERO,gl.CONSTANT_ALPHA,gl.ZERO)
+ draw(ocean,0,0,1,x,y,ease((introTime-.38)/1.48),fade,clock,depth,[cx/w,1-cy/fullHeight,size/w,(1-dock)*.76])
+ }
  motes.style.transform='translate3d('+(-x*1.7)+'vw,'+(-y*1.8-depth*2)+'vh,0)'
  motes.style.opacity=fade*(.21-.12*depth)
  const world=1-ease((scrollPos/h-.08)/.72)
- const fanSize=fade*.62*min(w*.225,h*.285)*(1-ease((depth-.74)/.26))
- if(reefReady&&!mobile&&depth<.998){
+ const fanSize=(1-weight)*fade*.62*min(w*.225,h*.285)*(1-ease((depth-.74)/.26))
+ if(reefReady&&!mobile&&depth<.998&&weight<1){
   draw(fanA,w*(.043-x*.024),h*(1.07+.022*y+.028*depth),fanSize,.28+.13*x,.07,.08+.026*sin(clock*.53),0,clock,depth)
   draw(fanB,w*(.967-x*.038),h*(1.065+.028*y),fanSize*.8,-.42+.15*x,.06,-.19+.034*sin(clock*.41),0,clock*.83+7,depth)
  }
@@ -986,7 +1001,7 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
  if(st.top<h&&st.bottom>0){
 
  let t=clamp(-tech.top/max(1,tech.height-st.height)),size=min(w*(mobile?.30:.15),st.height*(mobile?.104:h<520?.109:.135))
- const spread=paused?1:ease(t/.87)
+ const spread=1
  let count=layers.length,step=st.height*(mobile?.081:h<520?.111:.116)
  let mid=st.top+st.height*((mobile?.461:h<520?.55:.504)+bob*.44)
  for(let j=0;j<count;j++){
@@ -998,9 +1013,9 @@ const p=clamp(scrollPos/max(1,section.height-h)),t=ease((p-.01)/.53)
   const phase=clock*.43+.53*j
   const tilt=mix((patch?.55:j<2?.255:.315)+.042*sin(phase)+.045*y,1.21+.14*y,focus)
   const yaw=loomAngle+mix(.12+.52*sin(phase)+.41*x+.65*(t-.5)-.45*(1-spread),.16*sin(phase)+x*.33,focus)
-  const offset=(((count-1)*.5-j)+(j===0?.19:0))*step*(1-focus)*mix(.39,1,spread)
+  const offset=(((count-1)*.5-j))*step*(1-focus)*mix(.39,1,spread)
   const scale=mix(patch?.57:1,patch?1.35:1.52,focus)*visible
-  draw(patch?labelMesh:j<2?cloth:swatch,w*(mobile?.5:.476)+(j-(count-1)/2)*min(w*(mobile?.102:.05),size*.87)*(1-spread)*(1-focus)+x*size*.10+size*.085*sin(phase)*(1-focus)*(1-spread),mid+offset,size*scale*mix(.72,1,spread),yaw,tilt,.036*sin(phase),chosen,clock,pass)
+  draw(patch?labelMesh:j<2?cloth:swatch,w*(mobile?.5:.5)+(j-(count-1)/2)*min(w*(mobile?.102:.05),size*.87)*(1-spread)*(1-focus)+x*size*.10+size*.085*sin(phase)*(1-focus)*(1-spread),mid+offset,size*scale*mix(.72,1,spread),yaw,tilt,.036*sin(phase),chosen,clock,pass)
 
 
 

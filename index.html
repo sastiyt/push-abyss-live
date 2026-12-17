@@ -645,15 +645,76 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 #piece #product{margin:12px 0 7px}
 #piece #buy{margin-top:15px;padding-top:14px}
 }
+</style><style>
+.depthPanel{position:fixed;inset:0;background:center/cover no-repeat url(depth0.webp);opacity:0;pointer-events:none}
+.depthPanel+.depthPanel{background-image:url(depth1.webp)}
+.depthPanel+.depthPanel+.depthPanel{background-image:url(depth2.webp)}
+#hero #materialScene,#hero .control,#hero #story,#collection>.line,#collection>.row,#collection .price,#collection h3 em,#collection small,#technology #layers i,#loom span{display:none!important}
+#hero .tag h1{color:white!important;text-transform:none!important;font:900 8vw/1 Arial!important;letter-spacing:-.06em!important;white-space:nowrap;max-width:none}
+#hero .tag h1 span{color:white}
+#collection:before,#collection:after{display:block;text-align:center;font:bold 12px Arial;letter-spacing:.35em;content:"COLLECTION   /   02"}
+#collection:after{content:"PRICE IN STORE";letter-spacing:.14em}
+#collection .card{display:flex;flex-direction:column;align-items:center;border:none;background:none;padding:0}
+#collection .slot{order:-1;width:100%}
+#collection .card .row{justify-content:center;gap:3vw;width:100%;margin:0}
+#collection .card h3{font:900 clamp(24px,2.65vw,65px)/1 Arial;letter-spacing:-.055em;text-transform:uppercase;margin:1.5vh 0}
+#collection .card button{border:0;border-bottom:1px solid white;border-radius:0;background:none;color:white;font:bold clamp(11px,.82vw,18px) Arial;padding:9px 0;min-width:0;text-transform:uppercase}
+.verse{font:clamp(13px,.92vw,21px)/1.6 Courier New,monospace;letter-spacing:0;text-transform:none;margin-top:2.5vh}
+.verse a{display:inline-block;margin-top:3vh;border-bottom:1px solid;padding-bottom:5px;text-transform:uppercase;pointer-events:auto}
+#technology #layers{display:flex;flex-direction:column-reverse;gap:0}
+body #technology #layers button[data-layer]{display:flex;align-items:center;flex:1;background:none;border:none;padding:0;gap:.55em;height:auto;min-height:0;color:white;font:600 1.08vw monospace;white-space:nowrap;text-transform:uppercase;text-align:left}
+body #technology #layers button[data-layer]:before{content:"";background:radial-gradient(circle at 4px 50%,currentColor 3px,transparent 4px),linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;width:12vw;height:10px;margin-right:.8vw}
+body #technology #layers button[data-layer] b{position:static;color:inherit;font:inherit}
+body #technology #layers button[data-layer]:is(:hover,[aria-pressed=true]){color:#51dfff}
+@media(min-width:801px) and (orientation:landscape){
+.coverPage header{background:none!important;padding:0 4%;height:10vh}
+.coverPage nav{position:static;transform:none;margin-left:auto;margin-right:4vw}
+.coverPage nav a[href="#technology"]{display:none}
+.coverPage nav a,.coverPage #motion{text-transform:capitalize;font-size:1vw}
+#hero .tag{position:absolute;inset:42% 6.5% auto;width:87%;transform:none;display:block}
+#hero .tag h1{display:flex;justify-content:space-between;width:100%;font-size:6.05vw!important;margin:0!important}
+#hero .tag .edition{position:absolute;bottom:115%;font:bold .91vw Arial;letter-spacing:.15em}
+#hero .tag .shopLink{position:absolute;top:130%;right:7%;font:bold 1.35vw Arial;letter-spacing:0;text-transform:none;margin:0}
+#collection{padding:10svh 10vw 4svh;min-height:100svh}
+#collection .cards{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:2svh 0 4svh}
+#collection .slot{height:61svh;aspect-ratio:auto;max-height:none}
+#technology .copy{left:4.7%;top:50%;width:24%;transform:translateY(-50%)}
+#technology .copy h2{font:900 3.8vw/.92 Arial;letter-spacing:-.065em;white-space:nowrap}
+#technology .copy h2 em{color:#00dafa}
+#technology #layers{top:15.6%;height:69.6%;right:2%;left:auto;width:31%;transform:none}
+}
+@media(max-width:800px),(orientation:portrait){
+#hero .tag h1{margin-top:2vh!important}
+#hero .tag .shopLink{top:-12px}
+#technology .verse{display:none}
+#technology #layers{top:auto;bottom:1%;height:25%;left:6%;width:88%;transform:none}
+body #technology #layers button[data-layer]{font-size:12px}
+body #technology #layers button[data-layer]:before{width:35vw}
+#collection{padding-top:10svh}
+#collection .cards{margin:4vh 0}
+}
+
+
+body #technology #layers button[data-layer]{box-shadow:none;border-radius:0;position:relative;flex-flow:row nowrap;justify-content:flex-start;align-items:center}
+body #technology #layers button[data-layer]:after{display:none}
+body #technology #layers button[data-layer]:before{display:block;position:static;flex:none}
+body #collection .card .row{padding:0;min-height:0}
+@media(min-width:801px) and (orientation:landscape){
+body #collection{scroll-margin-top:-70px;padding: max(78px,11svh) 10vw 1svh}
+body #collection .slot{height:60svh}
+body #collection .cards{margin:1svh 0 3svh}
+body #hero .tag h1{font-size:5.5vw!important}
+body #technology .copy{width:26%}
+}
 </style></head><body>
 <header><a class=brand href="#journey"><img src="push.webp" alt="PUSH" width="2048" height="682"></a><nav><a href="#collection">Shop</a><a href="#details">Details</a><a href="#technology">Technology</a><a href="#lookbook">Lookbook</a><a href="#studio">Behind PUSH</a></nav><button id=motion>Motion [on]</button><button id=menu>Menu +</button></header>
-<div id="reef"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
+<div id="reef"></div><div class="depthPanel"></div><div class="depthPanel"></div><div class="depthPanel"></div><div id="drift" aria-hidden="true"></div><div id=introLabel>Ocean to orbit &nbsp; / &nbsp; <span>00%</span></div><button id=skip>Skip intro ↗</button><button id=again hidden>↻ Replay ocean</button><canvas aria-hidden=true></canvas><div id=meter><i></i></div>
 <main><section id=journey><div class=sticky>
 <div class=drag aria-label="Drag to turn hoodie" tabindex=0></div>
 <div class=pane id=hero>
 <div class="cut" id="materialScene"><span>02 &nbsp; / &nbsp; Back graphic</span><h2>Inside <br>the print<em>.</em></h2><a href="#technology">Explore layers ↗</a></div>
 <div class=tag><span class=edition>Series 01 &nbsp; / &nbsp; <em id=name>Deep Blue</em></span>
-<h1>What stays <br>with you <br>below the surface<em>?</em></h1>
+<h1>Below the <span>surface.</span></h1>
 <p id=story></p><a class=shopLink href="#collection">Shop now <span>↗</span></a></div>
 <div id="views" role="group" aria-label="Hoodie view">
 <strong>Details<br>matter<em>.</em></strong>
@@ -666,7 +727,7 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 <section id=collection><div class=line><span>01 / 03</span><span>Graphic hoodies &nbsp; [02]</span></div><div class=row><h2>Collection<em>.</em></h2><span>Drag to rotate ↔</span></div>
 <div class=cards></div></section>
 <section id=technology class=tech><div class=sticky>
-<div class=copy><h2><span style="font:12px monospace;letter-spacing:.1em">02 / 03</span><br>Inside <br>the print<em>.</em></h2><button id=allLayers>All layers</button></div>
+<div class=copy><h2><span style="font:12px monospace;letter-spacing:.1em">02 / 03</span><br>Inside <br>the print<em>.</em></h2><div class="verse">Deep Blue began with the curve of a whale. Two blue inks trace the water across the back. Raised white lettering and a small stitched patch finish the piece.<br><a href="#collection">Explore the collection ↗</a></div><button id=allLayers>All layers</button></div>
 <button id="loom" aria-label="Rotate print layers. Drag sideways or use arrow keys"><span>↔ Drag to turn</span></button><div class=spec id=layers></div><p id=materialNote aria-live="polite"></p>
 </div></section><section id=finished style="height:84svh;text-align:center"><div class=line><span>Series 01 / Finished piece</span><span>360°</span></div><button id=spinPiece aria-label="Rotate finished hoodie"></button><div id=finishedTools><button class=btn id=inspect style="position:absolute;z-index:3;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap">3D view · Size ↗</button></div></section>
 <section id=lookbook><div class=line><span>03 / 03</span><span>On body / Series 01</span></div><div class=row><h2>Lookbook<em>.</em></h2><button class=btn data-cycle id=swap>Lost in Space →</button></div><div class=gallery aria-label="Campaign photos"></div><div id=rail><button id=prevPhoto aria-label="Previous photo">←</button><input type=range min=0 max=1000 value=0 id=scrub aria-label="Scroll lookbook"><button id=nextPhoto aria-label="Next photo">→</button></div></section>
@@ -687,4 +748,4 @@ dialog #ticket{text-transform:none;letter-spacing:0;font-size:13px}
 <details><summary>Wash &amp; care</summary><p>Follow the garment label first. For printed hoodies, turn inside out, wash cold with similar colours and air dry in the shade. Avoid bleach and direct heat on the print.</p></details>
 <details><summary>Reviews (0)</summary><p>No reviews have been published here yet. <a href="https://www.instagram.com/pushwear.in/" target="_blank" rel="noopener">Share feedback with PUSH ↗</a></p></details>
 </div><button id=other>Next design →</button></div></dialog>
-<script src="storefront.js?v=tide-01"></script></body></html>
+<script src="storefront.js?v=depth-17"></script></body></html>
